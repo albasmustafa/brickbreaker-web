@@ -321,4 +321,10 @@ I18N_DATA.vi = {
 825: "💥 Chơi Bom",
 826: "❤ Chơi Tim",
 827: "🐍 Chơi Rắn",
+828: "🧱 TƯỜNG H",
+829: "🐉 ĐẤU TRƯỜNG RỒNG",
+830: "🌀 MÊ CUNG",
+831: "🧱 Chơi Tường H",
+832: "🐉 Chơi Đấu Trường Rồng",
+833: "🌀 Chơi Mê Cung",
 };

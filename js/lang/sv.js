@@ -321,4 +321,10 @@ I18N_DATA.sv = {
 825: "💥 Spela Bomben",
 826: "❤ Spela Hjärtat",
 827: "🐍 Spela Ormen",
+828: "🧱 H-VÄGG",
+829: "🐉 DRAKARENAN",
+830: "🌀 LABYRINT",
+831: "🧱 Spela H-väggen",
+832: "🐉 Spela Drakarenan",
+833: "🌀 Spela Labyrinten",
 };

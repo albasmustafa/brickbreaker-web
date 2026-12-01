@@ -35,16 +35,28 @@ function paintBrickBody(g, col, style) {
   const rect = (x, y, rw, rh, c) => { g.fillStyle = c; g.fillRect(x, y, rw, rh); };
   const frame = (inset, lw, c) => { g.strokeStyle = c; g.lineWidth = lw; g.strokeRect(inset, inset, w - inset * 2, h - inset * 2); };
   if (style === "parlak") {
-    fillRR(1.5, 3, w, h, 6, "rgba(0,0,0,0.32)", g);                                            // düşen gölge
-    fillRR(2.5, 4.5, w, h, 6, "rgba(0,0,0,0.14)", g);                                          // kalite: AO ikinci yumuşak katman
-    fillRR(0, 0, w, h, 6, lgrad(0, 0, 0, h, [[0, shade(col, 0.42)], [0.35, shade(col, 0.15)], [0.7, col], [1, shade(col, -0.38)]], g), g);   // 4 duraklı gövde
-    fillRR(3, 2, w - 6, h * 0.42, 4, lgrad(0, 0, 0, h * 0.5, ["rgba(255,255,255,0.55)", "rgba(255,255,255,0.04)"], g), g);   // cam parlaması
-    fillRR(1.5, h - 6.5, w - 3, 5.5, 4, "rgba(0,0,0,0.20)", g);                                // kalite: iç gölge (alt kenar)
+    fillRR(1.5, 2.5, w, h, 5, "rgba(0,0,0,0.26)", g);
+    fillRR(0, 0, w, h, 5, lgrad(0, 0, 0, h, [[0, shade(col, 0.32)], [0.3, shade(col, 0.12)], [0.64, col], [1, shade(col, -0.32)]], g), g);
+    fillRR(3, 1.5, w - 6, 2, 2, "rgba(255,255,255,0.22)", g);
+    fillRR(5, 2, 14, 1.4, 1, "rgba(255,255,255,0.48)", g);
+    fillRR(1.5, 3, 1.5, h - 6, 1, "rgba(255,255,255,0.14)", g);
+    fillRR(1.5, h - 3, w - 3, 1.5, 1, "rgba(0,0,0,0.18)", g);
+    g.strokeStyle = shade(col, -0.48);
+    g.lineWidth = 1;
+    rrPath(0.5, 0.5, w - 1, h - 1, 5, g);
+    g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.12)";
+    rrPath(1.5, 1.5, w - 3, h - 3, 4, g);
+    g.stroke();
+  } else if (style === "yuvarlak") {
+    fillRR(1.5, 2.5, w, h, 7, "rgba(0,0,0,0.24)", g);
+    fillRR(0, 0, w, h, 7, lgrad(0, 0, 0, h, [shade(col, 0.28), col, shade(col, -0.28)], g), g);
+    fillRR(4, 2, w - 8, 2, 2, "rgba(255,255,255,0.2)", g);
     g.strokeStyle = shade(col, -0.45);
     g.lineWidth = 1;
-    rrPath(0.5, 0.5, w - 1, h - 1, 6, g);
+    rrPath(0.5, 0.5, w - 1, h - 1, 7, g);
     g.stroke();
-  } else if (style === "yuvarlak") fillRR(0, 0, w, h, 8, col, g);
+  }
   else if (style === "3d") {
     rect(0, 0, w, h, col);
     rect(0, 0, w, 3, "rgba(255,255,255,0.38)"); g.fillRect(0, 0, 3, h);
@@ -513,7 +525,7 @@ function drawPaddle() {
   // GÖRÜNMEZ RAKET: yalnızca vuruşta ve ara ara bir anlık belirir
   if (curseOn("gorunmez")) ctx.globalAlpha = Math.max(paddle.flash * 0.9, (state.time % 1.6) < 0.1 ? 0.45 : 0.03);
   const kor = pxWall.mode === "koridor";   // CR7 koridoru: turuncu raket
-  const blink = fxOn("stun") && (calmFx() || Math.floor(state.time * 12) % 2), pcol = kor ? "#ff9f1c" : blink ? "#ff4d6d" : T().pad, ps = settings.paddleStyle;
+  const blink = fxOn("stun") && (calmFx() || Math.floor(state.time * 12) % 2), pcol = pxSkin() ? pxSkin().pad : kor ? "#ff9f1c" : blink ? "#ff4d6d" : T().pad, ps = settings.paddleStyle;   // 27–29: turuncu raket
   if (ps === "koseli") { ctx.fillStyle = pcol; ctx.fillRect(x, y, w, h); }
   else if (ps === "neon") {
     fillRR(x, y, w, h, 6, hexToRgba(pcol, 0.18));
@@ -524,7 +536,7 @@ function drawPaddle() {
   } else {                      // parlak: gölge + dikey degrade + vurgu renginde uç kapakları + üst parlama
     fillRR(x + 2, y + 4, w, h, 7, "rgba(0,0,0,0.3)");
     fillRR(x, y, w, h, 7, lgrad(0, y, 0, y + h, [shade(pcol, 0.45), pcol, shade(pcol, -0.35)]));
-    fillRR(x, y, 9, h, [7, 0, 0, 7], T().accent);
+    fillRR(x, y, 9, h, [7, 0, 0, 7], pxSkin() ? pxSkin().cap : T().accent);
     fillRR(x + w - 9, y, 9, h, [0, 7, 7, 0]);
     fillRR(x + 8, y + 2, w - 16, 3, 2, "rgba(255,255,255,0.45)");
   }
@@ -549,7 +561,7 @@ function drawPaddle() {
   }
 }
 function drawBalls() {
-  const fire = isFire(), ballCol = fire ? "#ff6b35" : T().ball, rainbow = settings.trail === "gokkusagi";
+  const fire = isFire(), ballCol = fire ? "#ff6b35" : pxSkin() ? pxSkin().ball : T().ball, rainbow = settings.trail === "gokkusagi";
   const crowd = balls.length > 40 || lowGfx();          // top fırtınası / düşük kalite: iz, hale ve gölge çizilmez
   const sb = !crowd && (state.mode === "serve" || state.mode === "playing") && balls.find(b => b.stuck);
   for (const b of balls) {
@@ -899,7 +911,7 @@ function drawScreens() {
     ctx.globalAlpha = pulse;
     outlinedText(lastInputTouch ? tr("topu fırlat: dokun") : tr("topu fırlat: tıkla / boşluk"), W / 2, H - 90, "bold 17px monospace", T().text);
     ctx.globalAlpha = 1;
-    if (pxWall.active) outlinedText(tr("Topu tünele sok · sarı +3 ve turuncu x3 küpleri raketle yakala"), W / 2, H - 66, "bold 13px monospace", "#9fd3ff");
+    if (pxWall.tunnels.length) outlinedText(tr("Topu tünele sok · sarı +3 ve turuncu x3 küpleri raketle yakala"), W / 2, H - 66, "bold 13px monospace", "#9fd3ff");   // yalnız tüneli olan modlarda
   } else if (m === "playing" && balls.some(b => b.stuck)) {
     outlinedText(tr("YAPIŞ: bırakmak için tıkla / boşluk"), W / 2, H - 90, "bold 15px monospace", POWERS.Y.color);
   } else if (m === "levelclear" && pxWall.won) {

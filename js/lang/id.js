@@ -321,4 +321,10 @@ I18N_DATA.id = {
 825: "💥 Mainkan Bom",
 826: "❤ Mainkan Hati",
 827: "🐍 Mainkan Ular",
+828: "🧱 DINDING H",
+829: "🐉 ARENA NAGA",
+830: "🌀 LABIRIN",
+831: "🧱 Mainkan Dinding H",
+832: "🐉 Mainkan Arena Naga",
+833: "🌀 Mainkan Labirin",
 };

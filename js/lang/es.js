@@ -321,4 +321,10 @@ I18N_DATA.es = {
 825: "💥 Jugar a la Bomba",
 826: "❤ Jugar al Corazón",
 827: "🐍 Jugar a la Serpiente",
+828: "🧱 MURO H",
+829: "🐉 ARENA DEL DRAGÓN",
+830: "🌀 LABERINTO",
+831: "🧱 Jugar al Muro H",
+832: "🐉 Jugar a la Arena del Dragón",
+833: "🌀 Jugar al Laberinto",
 };

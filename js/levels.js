@@ -112,4 +112,7 @@ const LEVELS = [
   { pixel: "bomba", map: [] },      // 24: BOMBA — dolu daire, içinde boşluk; alta inen delik ve fitil
   { pixel: "kalp", map: [] },       // 25: KALP — kalp eğrisinin hattı, alt uçta delik
   { pixel: "yilan", map: [] },      // 26: YILAN — S biçiminde kıvrılan kalın şerit, çatallı kuyruk
+  { pixel: "h", map: [] },          // 27: H DUVARI — yeşil ızgara içinde gri çelik H; siluet düşmanlar; ▲ +3 ×3 ↔ ★
+  { pixel: "ejder", map: [] },      // 28: EJDER ARENASI — yeşil kareli zemin, sarı tuğlalar, beyaz labirent; dövüş animasyonu, Ki barı
+  { pixel: "labirent", map: [] },   // 29: LABİRENT — gri çerçeve ve tüneller, içi kırmızı ızgara; kapıdan girince zincir
 ];

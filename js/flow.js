@@ -86,7 +86,9 @@ function buildLevel(n) {
     bricks.push(...row);
     // Kayan sıra: sıranın tamamı birlikte kayar, kenarlara taşmayacak genlikle
     if (line[10] === ">" && row.length) {
-      const amp = Math.min(Math.min(...row.map(b => b.baseX)) - 14, W - 14 - Math.max(...row.map(b => b.baseX + BRICK.w)), 140);
+      // Kompakt görsel ızgara kayan sıraların eski hareket mesafesini değiştirmesin.
+      const travelX = row.map(b => 23 + b.col * 76);
+      const amp = Math.min(Math.min(...travelX) - 14, W - 14 - Math.max(...travelX.map(x => x + 70)), 140);
       if (amp > 4) movingRows.push({ row: r, amp, speed: 1.1 + r * 0.17 + cycle * 0.2, phase: r * 1.3 });
     }
   });
@@ -311,6 +313,9 @@ function nextLevel() {
   else if (pxWall.mode === "bomba") callout(tr("💥 BOMBA"), "#ff6b35");
   else if (pxWall.mode === "kalp") callout(tr("❤ KALP"), "#ff4d6d");
   else if (pxWall.mode === "yilan") callout(tr("🐍 YILAN"), "#06d6a0");
+  else if (pxWall.mode === "h") callout(tr("🧱 H DUVARI"), "#37cf5a");
+  else if (pxWall.mode === "ejder") callout(tr("🐉 EJDER ARENASI"), "#ffd60a");
+  else if (pxWall.mode === "labirent") callout(tr("🌀 LABİRENT"), "#ef4f5c");
   else if (pxWall.mode === "adalar") callout(tr("💠 ADALAR DUVARI"), "#06d6a0");
   else if (pxWall.active) callout(tr("🌀 TÜNEL FIRTINASI"), "#4cc9f0");
   else callout(tr("BÖLÜM {n}", { n: state.level }), T().accent);

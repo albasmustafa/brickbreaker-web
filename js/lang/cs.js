@@ -321,4 +321,10 @@ I18N_DATA.cs = {
 825: "💥 Hrát Bombu",
 826: "❤ Hrát Srdce",
 827: "🐍 Hrát Hada",
+828: "🧱 ZEĎ H",
+829: "🐉 DRACÍ ARÉNA",
+830: "🌀 LABYRINT",
+831: "🧱 Hrát zeď H",
+832: "🐉 Hrát drací arénu",
+833: "🌀 Hrát labyrint",
 };

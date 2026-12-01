@@ -321,4 +321,10 @@ I18N_DATA.ro = {
 825: "💥 Joacă Bomba",
 826: "❤ Joacă Inima",
 827: "🐍 Joacă Șarpele",
+828: "🧱 PERETE H",
+829: "🐉 ARENA DRAGONULUI",
+830: "🌀 LABIRINT",
+831: "🧱 Joacă Peretele H",
+832: "🐉 Joacă Arena Dragonului",
+833: "🌀 Joacă Labirintul",
 };

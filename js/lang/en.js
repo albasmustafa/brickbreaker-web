@@ -321,4 +321,10 @@ I18N_DATA.en = {
 825: "💥 Play the Bomb",
 826: "❤ Play the Heart",
 827: "🐍 Play the Snake",
+828: "🧱 H WALL",
+829: "🐉 DRAGON ARENA",
+830: "🌀 LABYRINTH",
+831: "🧱 Play the H Wall",
+832: "🐉 Play the Dragon Arena",
+833: "🌀 Play the Labyrinth",
 };

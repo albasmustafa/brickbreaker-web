@@ -40,6 +40,30 @@ const test = (name, fn) => T.push({ name, fn });
 export const tests = T;
 
 // ---------------------------------------------------------------------------------------------
+test("Tuğla modeli: küçülen gövdeyle yerleşim ve çarpışma sınırı uyumlu", async ({ p, expect }) => {
+  const r = await p.eval(`(() => {
+    const first = makeBrick(0, 0, "1"), next = makeBrick(0, 1, "1"), lower = makeBrick(1, 0, "1");
+    const edgeBall = { x: 101, y: 80, r: 3, dx: 100, dy: 100 };
+    return { first: [first.x, first.y], nextX: next.x, lowerY: lower.y,
+      edgeHit: collideRect(edgeBall, first.x, first.y, BRICK.w, BRICK.h, false) };
+  })()`);
+  expect(r.first.join(",") === "44,70" && r.nextX === 116 && r.lowerY === 98,
+    "kompakt ızgara konumları: " + JSON.stringify(r));
+  expect(r.edgeHit, "top, küçülen tuğlanın yeni sağ kenarına çarpar");
+});
+
+test("Kayan sıra: kompakt tuğlalar hareket genliğini değiştirmez", async ({ p, expect }) => {
+  const amplitude = await p.eval(`(() => {
+    editor.playDef = { map: ["1111111111>"], boss: null };
+    editor.playing = true;
+    buildLevel(1);
+    const amplitude = movingRows[0]?.amp;
+    editor.playing = false;
+    return amplitude;
+  })()`);
+  expect(amplitude === 9, "kenara değen tam sıranın genliği 9 px kalır: " + amplitude);
+});
+
 test("Yükleme, arayüz ve özellik envanteri", async ({ p, expect }) => {
   const r = await p.eval(`({ mode: state.mode, bricks: bricks.length, themes: THEMES.length, levels: LEVELS.length,
     tools: toolbar.querySelectorAll("button").length, panels: [settingsPanel, themePanel, versusPanel].every(x => x.hidden),
@@ -48,7 +72,7 @@ test("Yükleme, arayüz ve özellik envanteri", async ({ p, expect }) => {
     musicFx: MUSIC_FX_ALL.length, skills: Object.keys(BOT_SKILL).join(","), types: Object.keys(BRICK_TYPES).join(""), rows: settingsPanel.querySelectorAll(".setrow").length,
     tiers: TIERS.map(t => t.name).join(), ach: ACHIEVEMENTS.length, stats: Object.keys(STATS).length, career: careerPanel.hidden && versusPanel.querySelector(".rank-card") !== null,
     codex: CODEX_CARDS.length, codexPanel: codexPanel.hidden, song: typeof generateSongLevels === "function" })`);
-  expect(r.mode === "menu" && r.bricks === 46 && r.levels === 26, "menü ve ilk bölüm: " + JSON.stringify(r));
+  expect(r.mode === "menu" && r.bricks === 46 && r.levels === 29, "menü ve ilk bölüm: " + JSON.stringify(r));
   expect(r.themes === 28, "28 hazır tema");
   expect(r.tools === 10, "araç çubuğunda 10 düğme (ses, tema, rastgele, stüdyo, rekabet, meydan, editör, kariyer, ayarlar, tam ekran): " + r.tools);
   expect(r.tiers === "Bronz,Gümüş,Altın,Platin,Elmas,Usta,Efsane" && r.ach === 32 && r.stats === 21 && r.career, "7 lig, 32 başarım, 21 sayaç, rütbe kartı: " + JSON.stringify([r.tiers, r.ach, r.stats, r.career]));
@@ -916,7 +940,7 @@ test("Tünel Fırtınası: piksel duvar, çelik tüneller, zincir, küpler, 300 
     state.clearAt = state.time; update(STEP);
     const afterTunnel = [state.level, pxWall.active, pxWall.mode];
     const chain = [];
-    for (let k = 0; k < 13; k++) {                  // piksel zinciri: koridor → mikro → mozaik → adalar → halka → yildiz → damla → 21
+    for (let k = 0; k < 16; k++) {                  // piksel zinciri: koridor → mikro → … → yılan → H → ejder → labirent → kapalı
       state.mode = "playing"; levelCleared();
       state.clearAt = state.time; update(STEP);
       chain.push(state.level + ":" + (pxWall.active ? pxWall.mode : "-"));
@@ -928,10 +952,10 @@ test("Tünel Fırtınası: piksel duvar, çelik tüneller, zincir, küpler, 300 
     return { afterTunnel, chain: chain.join(), next, practice, menu: pxWall.active, label: [...levelGrid.querySelectorAll("button")].pop().textContent };
   })()`);
   expect(n.afterTunnel.join() === "14,true,koridor", "13.ten sonra CR7 Koridoru açılır: " + JSON.stringify(n.afterTunnel));
-  expect(n.chain === "15:mikro,16:mozaik,17:adalar,18:halka,19:yildiz,20:damla,21:ucgen,22:dikdortgen,23:zikzak,24:bomba,25:kalp,26:yilan,27:-", "piksel zinciri: " + n.chain);
-  expect(n.next[0] === 27 && n.next[1] === false, "damladan sonra piksel duvar kapanır: " + n.next);
+  expect(n.chain === "15:mikro,16:mozaik,17:adalar,18:halka,19:yildiz,20:damla,21:ucgen,22:dikdortgen,23:zikzak,24:bomba,25:kalp,26:yilan,27:h,28:ejder,29:labirent,30:-", "piksel zinciri: " + n.chain);
+  expect(n.next[0] === 30 && n.next[1] === false, "labirentten sonra piksel duvar kapanır: " + n.next);
   expect(n.practice.join() === "13,true,true,serve", "Meydan panelinden her zaman pratik: " + n.practice);
-  expect(n.menu === false && n.label === "🐍 26", "menüde kapalı, bölüm ızgarasında 💧 20: " + JSON.stringify(n));
+  expect(n.menu === false && n.label === "🌀 29", "menüde kapalı, bölüm ızgarasında 💧 20: " + JSON.stringify(n));
 });
 
 test("CR7 Koridoru: tam mavi duvar, dar koridor, ×3/ateş küpleri, dar raket, CR7, kazanma saçılımı", async ({ p, expect }) => {
@@ -1134,6 +1158,105 @@ test("Şekil duvarları (18–26): simetrik hatlar, delikten içeri giriş, kana
                  "zikzak-start": "23,true,zikzak", "bomba-start": "24,true,bomba", "kalp-start": "25,true,kalp", "yilan-start": "26,true,yilan" };
   expect(JSON.stringify(pr) === JSON.stringify(want), "panelden her şeklin pratiği: " + JSON.stringify(pr));
 });
+test("H Duvarı, Ejder Arenası, Labirent (27–29): yerleşim, zincir, küpler, düşmanlar, Ki, ince raket, kazanma", async ({ p, expect }) => {
+  const r = await p.eval(`(() => {
+    const res = {}, cell = (c, r2) => pxWall.grid[r2 * pxWall.cols + c], say = t => pxWall.grid.reduce((s, v) => s + (v === t), 0);
+    // --- H DUVARI: yeşil ızgara içinde gri çelik H; simetrik; üstte açık koridor ---
+    __start(27);
+    { const P = pxWall, g = P.grid, cols = P.cols;
+      let sym = true, h = true, koridor = true;
+      for (let i = 0; i < g.length; i++) {
+        const c = i % cols, r2 = (i / cols) | 0;
+        if (g[i] !== PX_EMPTY && g[((i / cols) | 0) * cols + (cols - 1 - c)] !== g[i]) sym = false;
+        const kol = (c >= 42 && c <= 45 || c >= 80 && c <= 83) && r2 >= 6 && r2 <= 37 || c >= 42 && c <= 83 && r2 >= 20 && r2 <= 23;
+        if ((g[i] === PX_STEEL) !== kol) h = false;
+        if (r2 < 6 && g[i] !== PX_EMPTY) koridor = false;
+      }
+      // düşman: top değince paramparça, top seker, puan gelir
+      const s0 = state.score, l0 = state.lives;
+      P.foes.length = 0;
+      const f = { kind: 0, x: 400, y: 450, vx: 50, w: 32, h: 25.6, t: 0 };
+      P.foes.push(f);
+      __ballAt(400, 520, 0, -mag());
+      for (let i = 0; i < 120 && !f.dead; i++) update(STEP);        // tam ölüm anına kadar
+      const dusman = { oldu: !!f.dead, puan: state.score - s0 >= 150, sekti: balls[0].dy > 0 };
+      // küpler: sayı → puan, eksi → mini raket, yıldız → +1 can
+      const s1 = state.score;
+      pxCatch({ kind: "num", n: 7 }); pxCatch({ kind: "eksi" });
+      state.lives = 2; pxCatch({ kind: "yildiz" });
+      res.h = { mode: P.mode, level: state.level, s: P.s, yesil: say(PX_BLUE), celik: say(PX_STEEL), sym, h, koridor, dusman,
+        kup: [state.score - s1 >= 750, fxOn("mini"), state.lives === 3], kinds: P.cubes.map(q => q.kind).join(","), zones: P.zones.length, raket: paddle.h };
+    }
+    // --- EJDER ARENASI: sarı bant, beyaz L duvarlar, sarı odalar; Ki dolunca Kamehameha ---
+    __start(28);
+    { const P = pxWall;
+      res.ejder = { mode: P.mode, level: state.level, s: P.s, sari: P.total, beyaz: pxSteel() === PX_STEEL_SKIN.beyaz,
+        duvarlar: cell(31, 30) === PX_STEEL && cell(60, 47) === PX_STEEL && cell(67, 25) === PX_STEEL && cell(90, 35) === PX_STEEL,
+        bant: cell(94, 10) === PX_BLUE, odalar: cell(50, 35) === PX_BLUE && cell(90, 41) === PX_BLUE,
+        acik: cell(94, 18) === PX_EMPTY && cell(150, 41) === PX_EMPTY && cell(6, 30) === PX_EMPTY,
+        kinds: P.cubes.map(q => q.kind).join(","), zones: P.zones.length, top: pxSkin().ball, raket: pxSkin().pad };
+      pxBreak(P.grid.indexOf(PX_BLUE));
+      res.ejder.kiArtti = P.ki > 0;                       // her kırılan tuğla Ki'yi doldurur
+      P.ki = 1; pxUpdate(STEP);
+      res.ejder.isin = !!P.beam; res.ejder.sifir = P.ki === 0;
+      const once = P.left;
+      for (let i = 0; i < 300; i++) { update(STEP); if (state.mode !== "playing") break; }
+      res.ejder.yandi = P.left < once - 100;              // şeritteki tuğlalar tutuşup kırıldı
+    }
+    // --- LABİRENT: gri çerçeve + tüneller, kırmızı iç; kapıdan girince ×3 düşer, zincir başlar ---
+    __start(29);
+    { const P = pxWall;
+      let cerceve = true;
+      for (let c = 14; c <= 111; c++) if (cell(c, 6) !== PX_STEEL || (cell(c, 38) === PX_STEEL) !== (c < 62 || c > 97)) cerceve = false;   // alt kenarın ortası kapı
+      for (let r2 = 6; r2 <= 39; r2++) if (cell(14, r2) !== PX_STEEL || cell(111, r2) !== PX_STEEL) cerceve = false;
+      const yapi = { kirmizi: P.total, cerceve,                                        // yapısal denetimler top atılmadan önce
+        kapilar: cell(30, 38) === PX_STEEL && cell(80, 38) === PX_EMPTY && cell(105, 38) === PX_STEEL && cell(80, 34) === PX_EMPTY && cell(70, 34) === PX_BLUE &&
+                  cell(33, 26) === PX_EMPTY && cell(99, 20) === PX_EMPTY,
+        tunneller: cell(45, 26) === PX_STEEL && cell(58, 33) === PX_STEEL && cell(84, 14) === PX_STEEL && cell(90, 20) === PX_STEEL && cell(40, 33) === PX_BLUE && cell(100, 14) === PX_BLUE,
+        kinds: P.cubes.map(q => q.kind).join(","), raket: paddle.h, top: pxSkin().ball };
+      const once = P.left;
+      paddle.x = 0; __ballAt(PX.x + 80 * P.s, 500, 0, -mag());     // alt kapının ortasından içeri
+      let dustu = false, kirildi = -1;
+      for (let i = 0; i < 600 && kirildi < 0; i++) { update(STEP); if (P.cubes.find(q => q.kind === "mul").st === "fall") dustu = true; if (P.left < once) kirildi = i; }
+      const zincir = P.chained, hemen = P.left;
+      for (let i = 0; i < 360; i++) { update(STEP); if (state.mode !== "playing") break; }
+      res.labirent = Object.assign({ mode: P.mode, level: state.level, s: P.s, dustu, kirildi, zincir, yayildi: P.left < hemen - 30 }, yapi);
+    }
+    // --- hepsi bitince kazanma; pratik düğmeleri; labirentten sonra piksel duvarı kapanır, raket normale döner ---
+    res.won = {};
+    for (const [lv, mode] of [[27, "h"], [28, "ejder"], [29, "labirent"]]) {
+      __start(lv); const P = pxWall;
+      for (let i = 0; i < P.grid.length; i++) pxBreak(i);
+      P.burns = []; if (state.mode !== "playing") state.mode = "playing"; update(STEP);
+      res.won[mode] = P.won && state.mode === "levelclear";
+    }
+    res.pratik = {};
+    for (const [id, lv, mode] of [["h-start", 27, "h"], ["ejder-start", 28, "ejder"], ["labirent-start", 29, "labirent"]]) {
+      toMenu(); $(id).click(); res.pratik[mode] = [state.level, pxWall.mode, run.practice, paddle.h]; toMenu();
+    }
+    __start(29); state.mode = "playing"; levelCleared(); state.clearAt = state.time; update(STEP);
+    res.sonraki = [state.level, pxWall.active, paddle.h];
+    return res;
+  })()`);
+  const h = r.h, e = r.ejder, l = r.labirent;
+  expect(h.mode === "h" && h.level === 27 && h.s === 6 && h.yesil >= 3000 && h.celik >= 300 && h.sym && h.h && h.koridor && h.zones === 2 && h.raket === 14,
+         "H Duvarı: simetrik yeşil ızgara içinde gri çelik H, üstte açık koridor: " + JSON.stringify(h));
+  expect(h.kinds === "fire,plus,mul,wide,yildiz", "H küpleri: ▲ +3 ×3 ↔ ★: " + h.kinds);
+  expect(h.dusman.oldu && h.dusman.puan && h.dusman.sekti, "siluet düşman topa değince paramparça olur, top seker, puan gelir: " + JSON.stringify(h.dusman));
+  expect(h.kup.join() === "true,true,true", "sayı → puan, eksi → mini raket, yıldız → +1 can: " + h.kup);
+  expect(e.mode === "ejder" && e.level === 28 && e.s === 4 && e.sari >= 2400 && e.beyaz && e.duvarlar && e.bant && e.odalar && e.acik && e.zones === 2,
+         "Ejder Arenası: sarı bant ve odalar, beyaz L duvarlar, çevresi açık: " + JSON.stringify(e));
+  expect(e.kinds === "plus,wide,eksi,num,yildiz" && e.top === "#ffe066" && e.raket === "#ff7a00", "Ejder küpleri ve görünümü: " + JSON.stringify(e));
+  expect(e.kiArtti && e.isin && e.sifir && e.yandi, "Ki doldurur; dolunca Kamehameha en yoğun şeridi yakar ve sıfırlanır: " + JSON.stringify(e));
+  expect(l.mode === "labirent" && l.level === 29 && l.kirmizi >= 2500 && l.cerceve && l.kapilar && l.tunneller && l.raket === 9 && l.top === "#ffffff" && l.kinds === "mul,num,eksi",
+         "Labirent: gri çerçeve, tüneller, kırmızı iç, ince turuncu raket, beyaz top: " + JSON.stringify(l));
+  expect(l.dustu && l.kirildi >= 0 && l.zincir && l.yayildi, "top kapıdan girince ×3 küpü düşer ve zincir reaksiyonu yayılır: " + JSON.stringify(l));
+  expect(Object.values(r.won).every(Boolean), "üç modda da hepsi bitince kazanma: " + JSON.stringify(r.won));
+  expect(r.pratik.h.join() === "27,h,true,14" && r.pratik.ejder.join() === "28,ejder,true,14" && r.pratik.labirent.join() === "29,labirent,true,9",
+         "Meydan panelinden pratik: " + JSON.stringify(r.pratik));
+  expect(r.sonraki.join() === "30,false,14", "labirentten sonra piksel duvarı kapanır, raket normale döner: " + r.sonraki);
+});
+
 test("Modlar: kolay/orta/zor — hız, can, raket, kapsül, lanet sıklığı, puan; menü hapları tıklanır", async ({ p, expect }) => {
   const r = await p.eval(`(() => {
     // Menü hapları çizildi ve kutular dolu

@@ -321,4 +321,10 @@ I18N_DATA.pl = {
 825: "💥 Zagraj w Bombę",
 826: "❤ Zagraj w Serce",
 827: "🐍 Zagraj w Węża",
+828: "🧱 ŚCIANA H",
+829: "🐉 SMOCZA ARENA",
+830: "🌀 LABIRYNT",
+831: "🧱 Zagraj w Ścianę H",
+832: "🐉 Zagraj w Smoczą Arenę",
+833: "🌀 Zagraj w Labirynt",
 };

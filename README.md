@@ -1,6 +1,6 @@
 # Brick Breaker AI — web projesi
 
-Tarayıcıda çalışan, kaotik bir tuğla kırma oyunu: lanetler, boss'lar, 15 kapsül, sonsuz temalar, müzikle senkron efektler, botlarla ve arkadaşlarla (WebRTC, sunucusuz) kapışma, dereceli lig, istatistikler, başarımlar, bölüm seçimi ve günlük meydan okuma. Kurulum gerektirmez; modüllere ayrılmış, testli ve tek dosyaya derlenebilen proje sürümüdür.
+Tarayıcıda çalışan, kaotik bir tuğla kırma oyunu: lanetler, boss'lar, 16 kapsül, sonsuz temalar, müzikle senkron efektler, botlarla ve arkadaşlarla (WebRTC, sunucusuz) kapışma, dereceli lig, istatistikler, başarımlar, bölüm seçimi ve günlük meydan okuma. Kurulum gerektirmez; modüllere ayrılmış, testli ve tek dosyaya derlenebilen proje sürümüdür.
 
 ## Hızlı başlangıç
 
@@ -8,8 +8,8 @@ Tarayıcıda çalışan, kaotik bir tuğla kırma oyunu: lanetler, boss'lar, 15 
 |---|---|
 | Oyna | `index.html`'i çift tıkla (ya da `xdg-open index.html`) — sunucu, internet, kurulum gerekmez |
 | Uygulama olarak kur / çevrim dışı oyna | `npm start` → <http://localhost:8080> → tarayıcıda "Uygulamayı yükle"; bir kez açıldıktan sonra internetsiz de çalışır |
-| Tek dosya üret | `npm run build` → `dist/index.html` (okunaklı) ve `dist/brickbreaker.min.html` (sıkıştırılmış, ~146 KB) |
-| Test et | `npm test` → 36 özellik testi başsız Chromium'da (Node 22+, Chromium/Chrome) |
+| Tek dosya üret | `npm run build` → `dist/index.html` (okunaklı) ve `dist/brickbreaker.min.html` (sıkıştırılmış, ~816 KB; 25 dilin çevirileri dahil) |
+| Test et | `npm test` → 47 özellik testi başsız Chromium'da (Node 22+, Chromium/Chrome) |
 | Yayınla | `npm run release` → test + derleme + ana oyun dosyasını güncelleme |
 
 `npm start`, `npm test` ve okunaklı derleme hiçbir bağımlılık istemez. Yalnızca sıkıştırılmış derleme için bir kez `npm install` (esbuild) gerekir.
@@ -26,14 +26,14 @@ js/i18n.js            dil seçimi, tr() çevirisi, RTL, statik HTML çevirisi
 js/themes.js          28 hazır tema, tema yönetimi, sonsuz rastgele tema üreteci
 js/settings.js        ayar tablosu: varsayılanlar + doğrulama + ayarlar panelinin satırları
 js/audio.js           Web Audio ses motoru, olay sesleri tablosu, raket sesleri
-js/levels.js          26 bölüm: 11 harita (2 boss) + CORE/BREAK + Tünel Fırtınası + CR7 Koridoru + Mikro/Mozaik/Adalar duvarları
+js/levels.js          29 bölüm: 11 harita (2 boss) + CORE/BREAK + Tünel Fırtınası + CR7 Koridoru + Mikro/Mozaik/Adalar duvarları + 9 şekil duvarı + H Duvarı, Ejder Arenası, Labirent
 js/state.js           oyun durumu, varlık listeleri, top matematiği
 js/flow.js            bölüm kurma, oyun başlatma, can/bölüm geçişleri, duraklatma
 js/effects.js         parçacık, parça, çatlak, yıldırım, yazılar, sarsıntı
 js/physics.js         kapsül tablosu, tuğla hasarı, duvar bölgeleri, top, lazer, kara delik, boss
 js/campaign.js        kampanya: 8 dünya × 5 bölüm, yıldızlar, kilitler, panel
-js/tunnel.js          Tünel Fırtınası, CR7 Koridoru ve Mikro Duvar: piksel duvar ızgarası, çelik tüneller/kaburgalar, zincir reaksiyon, +3/x3/ok/ateş küpleri, kazanma ekranı
-js/curses.js          21 lanet: zamanlayıcı, etkiler, çizimleri
+js/tunnel.js          piksel duvarlar (12–29. bölümler: CORE/BREAK, Tünel Fırtınası, CR7 Koridoru, Mikro/Mozaik/Adalar, şekil duvarları, H Duvarı, Ejder Arenası, Labirent): ızgara, çelik tüneller/kaburgalar, zincir reaksiyon, +3/x3/ok/ateş/sayı/eksi/yıldız küpleri, siluet düşmanlar, kazanma ekranı
+js/curses.js          22 lanet: zamanlayıcı, etkiler, çizimleri
 js/update.js          sabit adımlı (120 Hz) dünya güncellemesi
 js/render.js          tuğla sprite'ları, dünya, HUD, durum ekranları
 js/music.js           arka plan medyası, müzik analizi (vuruş/BPM), şarkıya özel efektler
@@ -72,11 +72,11 @@ Okunaklı tek dosyada her bölümün başında kaynak dosyanın adı yazar. Ana 
 ## Testler
 
 `npm test` her testi temiz kayıtlı (boş localStorage) yeni bir sayfada çalıştırır; sayfadaki herhangi bir JS hatası testi düşürür. Kapsam:
-- **Oyun:** yükleme ve özellik envanteri; servis, oynanış, can, oyun sonu, duraklatma; koşu sayaçları ve pratikte kayıt dışı kalma; 15 kapsülün her biri; duvar bölgeleri, falso ve SMASH; tüm tuğla türleri; boss; kara delik, ÇILGIN MOD, lazer ve kalkan; 25 dil (her dil eksiksiz ve yer tutucuları uyumlu, html lang/dir ve RTL, dil seçici, tüm ekranlar ve panellerin her dilde hatasız ve tuvale sığarak çizilmesi, çevrilmemiş Türkçe metin kalmaması); CORE/BREAK (3379 turuncu çekirdek, x3/↔ küpleri, ALL CLEAR saçılımı); Tünel Fırtınası (piksel duvar, tünelde taşınma, içeriden oyma ve zincir, +3/x3 küplerin raketle yakalanması, 300 top sınırı ve akıcılığı, kırılmaz çelik, kazanma ekranı, sonraki bölümde kapanma, panelden pratik); CR7 Koridoru (tam mavi duvar, dar koridor, ok/ateş küpleri, dar raket, CR7 koreografisi, kazanma saçılımı); Mozaik ve Adalar duvarları (fayans salınımı, tek ton fayanslar, elmas adalar, çelik çekirdekler, saçılım); Kampanya (40 bölümün geçerliliği, yıldız hesabı, kilitler, boss'lar, panel, kalıcılık, liderlik).
+- **Oyun:** yükleme ve özellik envanteri; servis, oynanış, can, oyun sonu, duraklatma; koşu sayaçları ve pratikte kayıt dışı kalma; 16 kapsülün her biri; duvar bölgeleri, falso ve SMASH; tüm tuğla türleri; boss; kara delik, ÇILGIN MOD, lazer ve kalkan; 25 dil (her dil eksiksiz ve yer tutucuları uyumlu, html lang/dir ve RTL, dil seçici, tüm ekranlar ve panellerin her dilde hatasız ve tuvale sığarak çizilmesi, çevrilmemiş Türkçe metin kalmaması); CORE/BREAK (3379 turuncu çekirdek, x3/↔ küpleri, ALL CLEAR saçılımı); Tünel Fırtınası (piksel duvar, tünelde taşınma, içeriden oyma ve zincir, +3/x3 küplerin raketle yakalanması, 300 top sınırı ve akıcılığı, kırılmaz çelik, kazanma ekranı, sonraki bölümde kapanma, panelden pratik); CR7 Koridoru (tam mavi duvar, dar koridor, ok/ateş küpleri, dar raket, CR7 koreografisi, kazanma saçılımı); Mozaik ve Adalar duvarları (fayans salınımı, tek ton fayanslar, elmas adalar, çelik çekirdekler, saçılım); Kampanya (40 bölümün geçerliliği, yıldız hesabı, kilitler, boss'lar, panel, kalıcılık, liderlik); Mikro Duvar (minik tuğlalar, çelik kaburgalar, boşluklar); Şekil Duvarları 18–26 (simetrik hatlar, kapıdan giriş, kanallar, küpler, kazanma); Kolay/Orta/Zor modları; Hayatta Kalma, BOMBA kapsülü ve duvar başarımları.
 - **Meydan okuma:** bölüm kilidi, pratik başlatma, günlük tek deneme, günlük kurallar, seri/tarih hesabı, kalıcılık ve bozuk kayıt.
-- **Lanetler:** 21 lanetin her biri, ayrıntılı davranışlarıyla.
+- **Lanetler:** 22 lanetin her biri, ayrıntılı davranışlarıyla.
 - **Yeni nesil:** altı yeni tuğla türünün tümü (ikiz çift kırımı, kalkan aşınması, buz dondurması, virüs güçlendirmesi, şifa nabzı, yenilenme); günlük/haftalığa tohumdan simetrik yordamsal haritalar, SERT TUĞLALAR ve VİRÜS SALGINI paktları, Düşen Duvar laneti, ritm bonusu ve yeni dramaturg görevleri.
-- **Temalar ve görünüm:** üreteç, stüdyo, paylaşım kodu; 33 görünüm seçeneği ve sayfa yenilenince kalıcılık.
+- **Temalar ve görünüm:** üreteç, stüdyo, paylaşım kodu; 35 görünüm seçeneği ve sayfa yenilenince kalıcılık.
 - **Müzik:** sentetik şarkılarla vuruş, BPM ve profil.
 - **Rekabet:** bot kapışması ve bot dengesi; iki sayfa arasında gerçek WebRTC bağlantısıyla çevrim içi kapışma (puanların paylaşılması ve iki tarafta puan güncellemesi dahil).
 - **Kariyer:** dereceli lig (lig sınırları, Elo, puana göre bot gücü, kazanınca/kaybedince puan, yarıda bırakma ve sayfa yenileme cezası); sayaçlar, anında açılan başarımlar, galibiyet serisi, kariyer paneli, sayfa yenilenince kalıcılık, sıfırlama.
@@ -122,7 +122,7 @@ GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te Node 22 
 
 ## Kayıtlar (tarayıcıda, localStorage)
 
-`bb_settings` (ayarlar) · `bb_theme_cur` / `bb_custom_themes` (tema) · `bb_highscore` · `bb_muted` · `bb_song_profiles` (şarkı profilleri) · `bb_versus` (rekabet ayarları) · `bb_leaderboard` (liderlik tablosu) · `bb_career` (dereceli puan, sayaçlar, maç geçmişi, başarımlar) · `bb_daily` (günlük meydan okuma: bugünkü skor, en iyi, seri) · `bb_codex` (koleksiyon kartları) · `bb_ghost` (en iyi hayalet koşu) · `bb_weekly` (haftalık tohum: en iyi, sonuç, deneme) · `bb_mylevels` (editörde kaydedilen bölümler).
+`bb_settings` (ayarlar) · `bb_theme_cur` / `bb_custom_themes` (tema) · `bb_highscore` · `bb_muted` · `bb_song_profiles` (şarkı profilleri) · `bb_versus` (rekabet ayarları) · `bb_leaderboard` (liderlik tablosu) · `bb_career` (dereceli puan, sayaçlar, maç geçmişi, başarımlar) · `bb_daily` (günlük meydan okuma: bugünkü skor, en iyi, seri) · `bb_codex` (koleksiyon kartları) · `bb_ghost` (en iyi hayalet koşu) · `bb_weekly` (haftalık tohum: en iyi, sonuç, deneme) · `bb_mylevels` (editörde kaydedilen bölümler) · `bb_campaign` (kampanya yıldızları ve kilitleri) · `bb_lang` (dil seçimi).
 
 ## Kontroller
 
@@ -130,7 +130,7 @@ GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te Node 22 
 - **Boşluk / tıklama / dokunma**: topu fırlat (YAPIŞ kapsülünde yakalanan topu bırak); menü, duraklatma ve oyun sonu ekranlarında ilerlet
 - **P / Esc**: duraklat (sekme değişince otomatik duraklar); bir panel açıksa **Esc** paneli kapatır
 - **T**: sıradaki tema · **R**: sonsuz rastgele tema · **F**: tam ekran (🖥️ düğmesi de)
-- **Araç çubuğu** (tuvalin altında): 🔊 sesler · 🎨 tema · 🎲 rastgele tema · 🖌️ tema stüdyosu · ⚔ rekabet · 🎯 meydan · 🏅 kariyer · ⚙️ ayarlar · 🖥️ tam ekran. Paneller ekranın ortasında açılır, aynı anda tek panel açık kalır; ✕, Esc ya da dışarı tıklamak kapatır, panel açıkken oyun arkada duraklar.
+- **Araç çubuğu** (tuvalin altında): 🔊 sesler · 🎨 tema · 🎲 rastgele tema · 🖌️ tema stüdyosu · 🎯 meydan · ⚔ rekabet · ✏️ editör · 🏅 kariyer · ⚙️ ayarlar · 🖥️ tam ekran. Paneller ekranın ortasında açılır, aynı anda tek panel açık kalır; ✕, Esc ya da dışarı tıklamak kapatır, panel açıkken oyun arkada duraklar.
 - **⚙️ Ayarlar**: efekt ses seviyesi, raket sesi, ekran sarsıntısı (Açık/Azaltılmış/Kapalı — `prefers-reduced-motion` açıksa varsayılan Azaltılmış), **mod** (Kolay / Orta / Zor; yalnızca yeni oyunda uygulanır — menü ekranındaki haplardan da seçilir), lanet yoğunluğu, **Lanet Paktı**, **Dramaturg**, **Hayalet koşu**, HP noktacıkları (tuğlada kalan can noktası; WCAG göreli parlaklığına göre temaya kontrastlı renk). Tümü kalıcı.
 
 ## Mekanikler
@@ -145,7 +145,7 @@ GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te Node 22 
 - **Yeni nesil tuğlalar (2/6/9/11. bölümlerde):** **H** yenilenen (turkuaz; yarım kalırsa ~6 sn'de 1 canını geri kazanır), **A** kalkanlı (lacivert plaka; topu 4 vuruşta aşındırır, ateş ve lazer kalkanı hemen söker), **T** ikiz (pembe; aralarında nabızlı ışın vardır, biri kırılınca eşi de dağılır), **I** buz (açık mavi; kırılınca komşularını dondurur: +2 can ve buz kılıfı, ateşte anında erir), **V** virüs (limon yeşili; ~5 sn'de bir en zayıf komşusunu +1 can güçlendirir, erken yok edilmezse duvar sertleşir), **S** şifacı (mercan; boss varsa boss'u, yoksa yaralı komşusunu onarır). Yeni türden kırılan tuğlalar kariyerde **Yeni tür tuğla** sayacına ve koleksiyon kartlarına işler.
 - **Combo:** rakete dokunmadan üst üste kırılan her tuğla çarpanı büyütür (x8) ve kırılma sesi perde perde inceler (sert tuğlalar daha tok sesle kırılır). Skor = 10 × dayanıklılık × çarpan. 5/8/15/20/30 combo'da ekranda dev yazı çıkar. 3 vuruşluk tuğlalar son vuruşta mikro an-donması ve biraz daha güçlü sarsıntıyla dağılır.
 - **ÇILGIN MOD:** 10 combo'da 6 sn boyunca tüm toplar ateş topu olur, puanlar ×2, tahta gökkuşağına döner.
-- **Bölümler:** 13 bölüm `LEVELS` dizisinde (11 harita: satır = sıra, karakter = tuğla türü); 5. ve 10. bölüm boss, 11. bölüm *Siber Labirent*, 12. bölüm **Tünel Fırtınası**, 13. bölüm **CR7 Koridoru**, 14. bölüm **Mikro Duvar**, 15. bölüm **Mozaik Duvar**, 16. bölüm **Adalar Duvarı** (aşağıda). Sonrası döngü, bölüm başına top hızı +%7, her turda boss canı +%50.
+- **Bölümler:** 29 bölüm `LEVELS` dizisinde. İlk 11'i harita (satır = sıra, karakter = tuğla türü): 5. ve 10. bölüm boss, 11. bölüm *Siber Labirent*. Sonraki 18'i piksel duvar: 12 **CORE/BREAK**, 13 **Tünel Fırtınası**, 14 **CR7 Koridoru**, 15 **Mikro Duvar**, 16 **Mozaik Duvar**, 17 **Adalar Duvarı**, 18–26 **Şekil Duvarları**, 27 **H Duvarı**, 28 **Ejder Arenası**, 29 **Labirent** (hepsi aşağıda). Sonrası döngü, bölüm başına top hızı +%7, her turda boss canı +%50.
 - **Boss:** *Tuğla Kral* (40 can) ve *Demir İmparator* (70 can). Sağa sola gezer, gözleriyle topu izler, rakete nişanlı mermi atar (değerse raket 2.5 sn sersemler ve küçülür). Canı yarıya inince öfkelenir: hızlanır, üçlü yelpaze atar, altına yeni tuğlalar diker. Her 6 isabette iyi kapsül düşürür. Ölünce ağır çekim patlama + 5000 puan.
 - **Güç kapsülleri** (tuğla kırılınca %16 ihtimal): **BOMBA** anında rastgele bir hedefin çevresini patlatır (piksel duvarda 7×7 alan + zincir), **GENİŞ** raket 10 sn · **ÇOKLU** her toptan 2 kopya (en çok 8 top) · **YAVAŞ** 8 sn · **ATEŞ** 6 sn top kırılabilir tuğlaları sekmeden deler · **LAZER** 8 sn raketten otomatik lazer (boss mermilerini de vurur) · **YAPIŞ** 10 sn top rakete yapışır, tıkla bırak (2.5 sn sonra kendisi kalkar) · **DEV** 10 sn kocaman top, 2 hasar · **KALKAN** alt kenarda 3 kurtarış · **DELİK** 7 sn topları büken kara delik; çok yaklaşan topu fırlatır, sonunda çöküp çevresindeki tuğlaları yutar · **+CAN** (en çok 9) · **KAOS?** rastgele herhangi biri.
 - **Kötü kapsüller** (kırmızı, kesikli çerçeve): **TERS** 6 sn kontroller ters · **MİNİ** 8 sn küçük raket · **HIZ** 6 sn top ×1.3 · **LANET** hemen bir lanet çağırır. Yakalamak cesaret ister: +250 puan.
@@ -170,7 +170,7 @@ Koyu arka planda **tam 3379 turuncu piksel tuğladan** oluşan, eş merkezli hal
 - **Küpler:** her tünel çıkışında üst üste iki küp durur: **sarı +3** ve **turuncu x3**. Top küpe değince küp düşer; **raketle yakala**. **+3** raketten üç yeni top fırlatır, **x3** sahadaki her topu üçe katlar (en çok **300 top**). Yakalanan ya da kaçan küp birkaç saniye sonra çıkışta yeniden belirir.
 - **Top fırtınası:** 30 topu geçince **🌪 TOP FIRTINASI!** başlar, ekran mavi nabızla atar. 300'e ulaşınca **MAKSİMUM** duyurulur. Sol altta top sayacı görünür.
 - **Final:** duvarın son %3'ü kalınca kalan pikseller kendiliğinden tutuşur (**FİNAL ZİNCİRİ!**), son kırıntıları kovalamak gerekmez. Duvar bitince **"Congratulations / You win!"** kartı açılır, **3 yıldız** sırayla zıplayarak dolar (+3000 puan, en yüksek top sayısı).
-- **Nereden oynanır:** klasik oyunda 11. bölümden sonra gelir. **🎯 Meydan → 🌀 Tünel Fırtınası'nı oyna** ile her zaman pratik olarak açılır.
+- **Nereden oynanır:** klasik oyunda CORE/BREAK'ten (12. bölüm) sonra gelir. **🎯 Meydan → 🌀 Tünel Fırtınası'nı oyna** ile her zaman pratik olarak açılır.
 
 ## Modlar (Kolay / Orta / Zor)
 
@@ -266,6 +266,14 @@ Dokuz bölümde üstteki duvar 4 piksellik **minik hücrelerden** kuruludur ve t
 - **⚡ Zikzak (23):** üç ince yatay zikzak şerit (üçgen dalga; genlik 11 hücre, kalınlık 4–5); aralarındaki kanallar 14 hücre genişliğindedir.
 - **🐍 Yılan (26):** kalınlığı 20 hücre dolayında tek bir S şeridi; iki yanı da açıktır, kuyruğu çatallıdır.
 
+## H Duvarı, Ejder Arenası, Labirent (27–29. bölümler)
+
+Üçü de piksel duvar altyapısındadır; her birinin kendi rengi, duvarı ve küpleri var. Üçünde de raket **turuncu**dur. Küpler: **+3** üç top ekler · **×3** tüm topları üçe katlar · **▲** ateş topu · **↔** yeşil daire, geniş raket · **sayı** daire: yazdığı sayı × 100 puan · **−** eksi: raket 8 sn küçülür · **★** yıldız: +1 can.
+
+- **🧱 H Duvarı (27):** yeşil tuğla ızgarası (3384 hücre) içinde gri çelikten bir **H**; üstte açık koridor, toplar beyaz. H'nin kolları arasındaki iki cepte topun kırduğu hücreler **zincir reaksiyonu** başlatır. Duvarın altında **siyah siluet düşmanlar** devriye gezer: top onlardan seker, siluet paramparça olur (150 puan; bölümde en çok 12 kez gelirler).
+- **🐉 Ejder Arenası (28):** yeşil kareli zemin, kırmızı üst çizgi, üstte sarı tuğla bandı; altta iç içe iki L'den **beyaz labirent duvarları**, odaları sarı tuğlalarla dolu, toplar sarı. Sol altta **SSJ Goku ile Frieza** sürekli dövüşür (yumruk, yara, kıvılcım). Kırılan her tuğla alttaki **gökkuşağı Ki barını** doldurur; dolunca **Kamehameha** en çok tuğla kalan şeridi yakar.
+- **🌀 Labirent (29):** gri çelik **çerçeve**, sol altta labirent/tünel duvarları, sağ üstte oda; içi kırmızı tuğla ızgarası (2604 hücre). Raket **ince**dir (9 px), toplar beyaz. Alt kenarın ortasındaki kapıdan giren top, hemen içindeki **yeşil ×3** küpünü düşürür ve **zincir reaksiyonu** başlar; ceplerde pembe sayı ve kahverengi eksi vardır. Hepsi bitince **"Congratulations You win!"** ve 3 yıldız.
+
 ## Mozaik Duvar & Adalar Duvarı (16–17. bölüm)
 
 Mikro Duvar'ın küçük parçalı iki kardeşi — üstteki dikdörtgenler çok sayıda minik parçaya bölünür:
@@ -350,9 +358,9 @@ En çok 4 insan (oda sahibi merkezdedir, botları da o çalıştırır). Skorlar
 Araç çubuğundaki **🏅 Kariyer** (ya da Rekabet panelindeki **📊 Kariyer ve başarımlar**) açar. Hepsi bu cihazda saklanır (`bb_career`); **Kariyeri sıfırla** (iki tıkla onaylı) puanı, sayaçları, geçmişi ve başarımları siler.
 
 - **Rütbe kartı:** lig, LP, sonraki lige ilerleme çubuğu, yerleştirme durumu, zirve puan.
-- **18 sayaç:** klasik oyun, kırılan tuğla, en iyi combo, en uzak bölüm, yenilen boss, ÇILGIN MOD, atlatılan lanet, yakalanan kapsül, oynama süresi, kapışma, galibiyet (yüzdesiyle), podyum (ilk 3), en uzun galibiyet serisi (şu anki seriyle), dereceli maç ve galibiyet, çevrim içi maç, gönderilen saldırı, kalkanla engellenen saldırı. Sayaçlar oyun sırasında canlı artar; klasik oyunlar da kapışmalar da sayılır.
+- **21 sayaç:** klasik oyun, kırılan tuğla, en iyi combo, en uzak bölüm, yenilen boss, ÇILGIN MOD, atlatılan lanet, yakalanan kapsül, oynama süresi, kapışma, galibiyet (yüzdesiyle), podyum (ilk 3), en uzun galibiyet serisi (şu anki seriyle), dereceli maç ve galibiyet, çevrim içi maç, gönderilen saldırı, kalkanla engellenen saldırı, dramaturg görevi, yeni tür tuğla, yenilen piksel duvar. Sayaçlar oyun sırasında canlı artar; klasik oyunlar da kapışmalar da sayılır.
 - **Son maçlar:** son 20 kapışma: tarih, mod (🏅 dereceli / 🤖 botlar / 🌐 çevrim içi), sıra (🏆 kazandın, 🏳 yarıda kaldı), skor, LP değişimi.
-- **Başarımlar:** 29 başarım. Açıldığı anda tuvalin üstünde bildirim çıkar (tam ekranda da), kısa bir melodi çalar; birden çok başarım açılırsa bildirimler sırayla gelir. Kilitli başarımlar panelde soluk görünür, açılanın üstüne gelince açıldığı tarih yazar.
+- **Başarımlar:** 32 başarım. Açıldığı anda tuvalin üstünde bildirim çıkar (tam ekranda da), kısa bir melodi çalar; birden çok başarım açılırsa bildirimler sırayla gelir. Kilitli başarımlar panelde soluk görünür, açılanın üstüne gelince açıldığı tarih yazar.
 
 | | Başarım | Nasıl açılır |
 |---|---|---|
@@ -366,6 +374,13 @@ Araç çubuğundaki **🏅 Kariyer** (ya da Rekabet panelindeki **📊 Kariyer v
 | 💯 | 50.000 Kulübü | Tek oyunda 50.000 puan topla |
 | 🔮 | Lanet Avcısı | Toplam 50 lanet atlat |
 | 💊 | Kapsül Bağımlısı | Toplam 100 kapsül yakala |
+| 🧬 | Yeni Nesil | Yeni türden bir tuğla kır |
+| 🎨 | Çeşitlilik Ustası | Yeni türlerden toplam 100 tuğla kır |
+| 🧱 | İlk Duvar | Bir piksel duvar kazan |
+| 👑 | Duvarlar Kralı | 10 piksel duvar kazan |
+| 🌍 | İlk Dünya | Kampanyada bir dünyayı bitir |
+| 🗺️ | Turun Yarısı | Kampanyada 4 dünyayı bitir |
+| 👑 | Tur Şampiyonu | Kampanyayı baştan sona bitir |
 | ⚔ | İlk Kapışma | Bir kapışmayı bitir |
 | 🏆 | İlk Zafer | Bir kapışmayı kazan |
 | 📈 | Seri Galip | 3 kapışmayı üst üste kazan |
@@ -389,7 +404,7 @@ Araç çubuğundaki **🎯 Meydan** düğmesi iki şeyi bir arada açar:
 - **🔥 Hayatta Kalma:** tek can, sonsuz koşu — top sürenle hızlanır (en çok ×1.8), puan ×1.5, pakt ve son top bahsi yok; skorlar kendi liderlik tablosuna yazılır. 🎯 Meydan panelinden başlatılır.
 - **Günlük meydan okuma:** her gün **tek deneme**, o güne özel **tohumdan üretilmiş simetrik haritalarla**. Koşu **1 can**, **Kabus** lanet yoğunluğu ve **+%15 top hızı** ile başlar. Deneme başladığı anda kullanılmış sayılır; sayfayı yenilemek yeni deneme açmaz. Bugünkü skor, günlük en iyi ve üst üste oynanan gün serisi `bb_daily` içinde saklanır. Seri, dün de oynandıysa artar; bir gün atlanırsa 1'e döner. Yerel tarih kullanılır.
 - **Bölüm seçimi (pratik):** klasik oyunda ulaştığın en ileri bölüme kadar (1 her zaman açık) bölüm seçebilirsin. Seçilen bölüm **pratik koşu** olarak başlar; rekor, liderlik tablosu, kariyer sayaçları ve başarımlar sayılmaz.
-- **🌀 Tünel Fırtınası:** 12. bölüm kilitli olsa bile bu düğmeyle her zaman pratik olarak oynanır.
+- **🌀 Tünel Fırtınası:** 13. bölüm kilitli olsa bile bu düğmeyle her zaman pratik olarak oynanır.
 
 **Koşu özeti:** oyun sonu ekranı skorun yanında bölüm, süre, kırılan tuğla, en iyi combo, toplanan kapsül, atlatılan lanet ve yenilen boss sayılarını gösterir. Günlük koşuda ayrıca günlük en iyi ve seri; pratik koşuda “PRATİK” etiketi görünür.
 

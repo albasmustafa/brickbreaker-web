@@ -37,7 +37,7 @@ const FX_TIME = { fire: 6, laser: 8, magnet: 10, big: 10, reverse: 6, mini: 8, h
 const ZONE_STYLE = { bumper: "#ff5d8f", spin: "#80ffdb", portal: "#9d4edd" };
 const CURSE_COLOR = "#c77dff";
 const COLS = 10;
-const BRICK = { w: 70, h: 22, gap: 6, top: 70 };
+const BRICK = { w: 64, h: 20, gap: 8, top: 70 };
 BRICK.left = (W - (COLS * BRICK.w + (COLS - 1) * BRICK.gap)) / 2;
 const TAU = Math.PI * 2;
 

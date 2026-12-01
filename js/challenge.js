@@ -102,7 +102,7 @@ function renderChallenge() {
                     def.pixel === "adalar" ? "💠 " : def.pixel === "halka" ? "⭕ " : def.pixel === "yildiz" ? "⭐ " :
                     def.pixel === "ucgen" ? "🔺 " : def.pixel === "dikdortgen" ? "⬛ " :
                     def.pixel === "zikzak" ? "⚡ " : def.pixel === "bomba" ? "💥 " :
-                    def.pixel === "kalp" ? "❤ " : def.pixel === "yilan" ? "🐍 " :
+                    def.pixel === "kalp" ? "❤ " : def.pixel === "yilan" ? "🐍 " : def.pixel === "h" ? "🧱 " : def.pixel === "ejder" ? "🐉 " :
                     def.pixel === "damla" ? "💧 " : def.pixel ? "🌀 " : "") + n,
       title: locked ? tr("Önce klasik oyunda {n}. bölüme ulaş", { n }) : tr("Bölüm {n} pratiği", { n }),
       disabled: locked,
@@ -154,4 +154,7 @@ onClick("zikzak-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "z
 onClick("bomba-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "bomba") + 1, true));
 onClick("kalp-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "kalp") + 1, true));
 onClick("yilan-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "yilan") + 1, true));
+onClick("h-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "h") + 1, true));
+onClick("ejder-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "ejder") + 1, true));
+onClick("labirent-start", () => startPractice(LEVELS.findIndex(l => l.pixel === "labirent") + 1, true));
 renderChallenge();

@@ -828,5 +828,11 @@ const I18N_KEYS = [
 "💥 Bomba'yı oyna", // 825
 "❤ Kalp'i oyna", // 826
 "🐍 Yılan'ı oyna", // 827
+"🧱 H DUVARI", // 828
+"🐉 EJDER ARENASI", // 829
+"🌀 LABİRENT", // 830
+"🧱 H Duvarı'nı oyna", // 831
+"🐉 Ejder Arenası'nı oyna", // 832
+"🌀 Labirent'i oyna", // 833
 ];
 const I18N_DATA = {};

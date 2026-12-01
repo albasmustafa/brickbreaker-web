@@ -321,4 +321,10 @@ I18N_DATA.de = {
 825: "💥 Bombe spielen",
 826: "❤ Herz spielen",
 827: "🐍 Schlange spielen",
+828: "🧱 H-WAND",
+829: "🐉 DRACHENARENA",
+830: "🌀 LABYRINTH",
+831: "🧱 H-Wand spielen",
+832: "🐉 Drachenarena spielen",
+833: "🌀 Labyrinth spielen",
 };

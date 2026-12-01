@@ -52,7 +52,7 @@ export async function launch(url, { width = 1400, height = 1000 } = {}) {
         const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y, width, height: h, scale: 1 } });
         writeFileSync(file, Buffer.from(r.result.data, "base64"));
       },
-      close: () => { try { ws.close(); fetch(`http://127.0.0.1:${port}/json/close/${t.id}`); } catch {} },
+      close: () => { try { ws.close(); fetch(`http://127.0.0.1:${port}/json/close/${t.id}`).catch(() => {}); } catch {} },   // tarayıcı hemen kapanırsa reddi yut
     };
     await page.ready();
     return page;

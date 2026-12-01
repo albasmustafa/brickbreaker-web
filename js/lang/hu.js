@@ -321,4 +321,10 @@ I18N_DATA.hu = {
 825: "💥 Bomba játéka",
 826: "❤ Szív játéka",
 827: "🐍 Kígyó játéka",
+828: "🧱 H-FAL",
+829: "🐉 SÁRKÁNYARÉNA",
+830: "🌀 LABIRINTUS",
+831: "🧱 H-fal játéka",
+832: "🐉 Sárkányaréna játéka",
+833: "🌀 Labirintus játéka",
 };

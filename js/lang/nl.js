@@ -321,4 +321,10 @@ I18N_DATA.nl = {
 825: "💥 Speel de Bom",
 826: "❤ Speel het Hart",
 827: "🐍 Speel de Slang",
+828: "🧱 H-MUUR",
+829: "🐉 DRAKENARENA",
+830: "🌀 DOOLHOF",
+831: "🧱 Speel de H-muur",
+832: "🐉 Speel de Drakenarena",
+833: "🌀 Speel het Doolhof",
 };

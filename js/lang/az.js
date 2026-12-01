@@ -321,4 +321,10 @@ I18N_DATA.az = {
 825: "💥 Bombanı oyna",
 826: "❤ Ürəyi oyna",
 827: "🐍 İlanı oyna",
+828: "🧱 H DİVARI",
+829: "🐉 ƏJDƏRƏ ARENASI",
+830: "🌀 LABİRİNT",
+831: "🧱 H Divarını oyna",
+832: "🐉 Əjdərə Arenasını oyna",
+833: "🌀 Labirinti oyna",
 };

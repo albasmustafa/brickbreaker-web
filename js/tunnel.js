@@ -21,15 +21,23 @@ const KORIDOR_PATHS = [
 ];
 const PX_BLUES = ["#1d5fe0", "#2470f5", "#2f80ff", "#3b8cff", "#1a56d0", "#4a9bff"];
 const PX_ORANGES = ["#ff7b00", "#ff8c1a", "#ff9f1c", "#e85d04", "#f48c06", "#ffa62b"];   // CORE/BREAK çekirdeği
-const PX_COLORS = () => pxWall.mode === "core" ? PX_ORANGES : PX_BLUES;
+const PX_GREENS = ["#2fbf4f", "#35c956", "#2bb549", "#3dd25e", "#29b247", "#43d865"];     // H Duvarı: yeşil ızgara
+const PX_YELLOWS = ["#ffd60a", "#ffdd26", "#f9cd08", "#ffe34d", "#f2c506", "#ffe86a"];    // Ejder Arenası: sarı tuğlalar
+const PX_REDS = ["#e63946", "#ea4350", "#df323f", "#ef505c", "#d92c39", "#f25b66"];       // Labirent: kırmızı ızgara
+const PX_PALETTES = { core: PX_ORANGES, h: PX_GREENS, ejder: PX_YELLOWS, labirent: PX_REDS };
+const PX_COLORS = () => PX_PALETTES[pxWall.mode] || PX_BLUES;
 const CUBE_KINDS = {
   plus: { label: "+3", color: "#ffd60a" }, mul: { label: "x3", color: "#ff8c1a" },
   fire: { label: "▲", color: "#ff6b35" },                                                  // koridor küpü: ateş
-  wide: { label: "↔", color: "#90be6d" },                                                  // CORE/BREAK: geniş raket
+  wide: { label: "↔", color: "#90be6d" },                                                  // CORE/BREAK: geniş raket (ok kapsülü)
+  num: { label: "5", color: "#3a86ff", shape: "circle" },                                 // sayılı daire: yazdığı sayı × 100 puan
+  eksi: { label: "−", color: "#ff5d8f", shape: "circle" },                                // eksi: raket 8 sn küçülür (kötü)
+  yildiz: { label: "★", color: "#ffd60a", shape: "star" },                                // yıldız: +1 can
 };
 const pxWall = { active: false, mode: null, s: PX.s, cols: PX.cols, rows: PX.rows, grid: null, owner: null, tone: null, total: 0, left: 0, tunnels: [], cubes: [], burns: [],
                  canvas: null, g: null, dirty: [], full: false, pend: 0, flushAt: 0, statAcc: 0, sfxAt: 0, enterSfxAt: 0, clankAt: 0,
-                 entered: false, chained: false, finale: false, storm: false, maxed: false, won: false, wonAt: 0, peak: 1 };
+                 entered: false, chained: false, finale: false, storm: false, maxed: false, won: false, wonAt: 0, peak: 1,
+                 zones: null, juice: false, foes: [], foeSpawns: 0, foeTimer: 0, ki: 0, beam: null };   // 27–29: bölgeler, düşmanlar, Ki enerjisi
 const pxSolid = t => t === PX_BLUE || t === PX_STEEL || t === PX_BURN;
 const pxDone = () => !pxWall.active || pxWall.left <= 0;
 const pxCellAt = (x, y) => {
@@ -41,7 +49,7 @@ const inSegRect = (x, y, a, b, ext = 0) => x > Math.min(a[0], b[0]) - PX.half - 
                                           y > Math.min(a[1], b[1]) - PX.half - ext && y < Math.max(a[1], b[1]) + PX.half + ext;
 
 // MİNİK HÜCRELİ DUVARLAR (4 px hücre; yoksa 6 px): aynı alanda ~2,25 kat daha çok minik tuğla
-const PX_SMALL = new Set(["mikro", "mozaik", "adalar", "core", "halka", "yildiz", "damla", "ucgen", "dikdortgen", "zikzak", "bomba", "kalp", "yilan"]);
+const PX_SMALL = new Set(["mikro", "mozaik", "adalar", "core", "halka", "yildiz", "damla", "ucgen", "dikdortgen", "zikzak", "bomba", "kalp", "yilan", "ejder"]);
 
 // --- Şekil duvarları: dış hattı çizilen, içi boş biçimler (halka, yıldız, damla, üçgen, dikdörtgen, kalp) ---
 // inside(dx, dy): merkezden (dx, dy) hücre uzaklıktaki hücre biçimin içinde mi? Hat TH hücre kalın: içinde olup
@@ -69,10 +77,215 @@ function pushShapeCubes(cx, s, rows, rand, spread = 14) {
   }
 }
 
+// ======================================================================
+// 23b. YENİ MODLAR (27–29): H DUVARI, EJDER ARENASI, LABİRENT
+//     Üçü de piksel duvar altyapısını kullanır; her birinin kendi paleti, duvar
+//     yerleşimi ve küpleri var. Ortak mekanikler:
+//       • bölgeler (pxWall.zones): topun içinde uçtuğu dikdörtgenler; orada kırılan
+//         hücre zincir reaksiyonunu tutuşturur (pxBall) — "içeri girince zincir",
+//       • görünüm (PX_SKIN): turuncu raket, beyaz/sarı top; Labirent'te raket ince,
+//       • düşmanlar (H Duvarı), Ki enerjisi ve dövüş animasyonu (Ejder Arenası).
+// ======================================================================
+// Moda göre küp rengi (modların paleti); yoksa türün kendi rengi
+const CUBE_SKIN = {
+  h: { wide: "#2ec4b6" },
+  ejder: { plus: "#ffe066", wide: "#2ec4b6", eksi: "#ff5d8f", num: "#3a86ff", yildiz: "#ffd60a" },
+  labirent: { mul: "#2ec4b6", num: "#ff5d8f", eksi: "#8d5524" },
+};
+const cubeColor = q => (CUBE_SKIN[pxWall.mode] || {})[q.kind] || CUBE_KINDS[q.kind].color;
+const cubeLabel = q => (q.kind === "num" ? String(q.n || 5) : CUBE_KINDS[q.kind].label);
+// Mod görünümü: turuncu raket (uç kapakları açık sarı) ve top rengi. Labirent'te raket 9 px inceldir.
+const PX_SKIN = {
+  h: { pad: "#ff7a00", cap: "#ffd166", ball: "#ffffff" },
+  ejder: { pad: "#ff7a00", cap: "#ffd166", ball: "#ffe066" },
+  labirent: { pad: "#ff7a00", cap: "#ffd166", ball: "#ffffff", padH: 9 },
+};
+const pxSkin = () => PX_SKIN[pxWall.mode] || null;
+// Çelik hücrenin tonları: gri; Ejder Arenası'nda duvarlar beyaz
+const PX_STEEL_SKIN = {
+  gri: { base: ["#8d99ae", "#97a3b6", "#8492a6"], hi: "#dfe7ef", lo: "#46505f", left: "#c3ccd8", right: "#56606f", rivet: "#5b6577" },
+  beyaz: { base: ["#f4f7fa", "#ffffff", "#e9eef3"], hi: "#ffffff", lo: "#9aa6b2", left: "#e3e9ee", right: "#b4bec8", rivet: "#b0bac4" },
+};
+const pxSteel = () => (pxWall.mode === "ejder" ? PX_STEEL_SKIN.beyaz : PX_STEEL_SKIN.gri);
+// Bölge: [c0, c1, r0, r1] hücre aralıkları (uçlar dahil)
+const pxInZone = (c, r2) => !!pxWall.zones && pxWall.zones.some(z => c >= z[0] && c <= z[1] && r2 >= z[2] && r2 <= z[3]);
+// Belirtilen konuma hareketsiz küp koyar: top değince düşer, rakete yakalanır. ek: türe özgü alan (num: n)
+function pxCube(kind, hx, hy, ek) {
+  pxWall.cubes.push(Object.assign({ kind, hx, hy, x: hx, y: hy, vy: 0, rot: 0, st: "idle", at: 0, pop: 0, ph: Math.random() * 6 }, ek));
+}
+
+// --- H DUVARI'NIN DÜŞMANLARI: siyah siluetler (3 tür × 2 kare) ---
+// Duvarın altında yatay devriye gezer, salınır. Top değince top seker, siluet paramparça olur
+// (150 puan); 5 sn sonra yenisi gelir, bölümde en çok 12 kez.
+const FOE_FRAMES = [["..#....#..", "...#..#...", "..######..", ".##.##.##.", "##########", "#.######.#", "#.#....#.#", "...#..#..."], ["..#....#..", "#..#..#..#", "#.######.#", "###.##.###", "##########", ".########.", "..#....#..", ".#......#."], ["..........", "#........#", "##..##..##", "##########", ".##.##.##.", "..######..", "...#..#...", ".........."], ["..........", "..........", "..#.##.#..", ".########.", "##########", "#.######.#", "#..#..#..#", ".........."], ["..######..", ".########.", "##o####o##", "##########", "##########", "#.######.#", "#.##.##.##", "..#....#.."], ["..######..", ".########.", "##o####o##", "##########", "##########", "#.######.#", ".##.##.##.", ".#......#."]];
+const FOE_MAX = 12, FOE_SC = 3.2;
+function pxFoeSprite(k) {                  // önbellek: ince koyu halkalı siyah siluet (koyu zeminde seçilsin)
+  pxWall.foeCache = pxWall.foeCache || {};
+  if (pxWall.foeCache[k + "@" + DPR]) return pxWall.foeCache[k + "@" + DPR];
+  const rows = FOE_FRAMES[k], w = rows[0].length, h = rows.length, sc = FOE_SC, c = document.createElement("canvas");
+  c.width = Math.ceil((w + 2) * sc * DPR); c.height = Math.ceil((h + 2) * sc * DPR);
+  const g = c.getContext("2d");
+  g.scale(sc * DPR, sc * DPR);
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1.02, 1.02); };
+  for (const d of [[-1, 0], [1, 0], [0, -1], [0, 1]])                 // halka
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] !== ".") px(x + d[0], y + d[1], "#232c3a");
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] !== ".") px(x, y, rows[y][x] === "o" ? "#4cc9f0" : "#05070a");
+  pxWall.foeCache[k + "@" + DPR] = c;
+  return c;
+}
+function pxSpawnFoe() {
+  const sag = Math.random() < 0.5;
+  pxWall.foes.push({ kind: (Math.random() * 3) | 0, x: sag ? W - 44 : 44, y: rnd(360, paddle.y - 150), vx: (sag ? -1 : 1) * rnd(60, 110), w: 10 * FOE_SC, h: 8 * FOE_SC, t: Math.random() * 6 });
+}
+function pxFoes(dt) {
+  const P = pxWall;
+  if (state.mode !== "playing") return;
+  P.foeTimer -= dt;
+  if (P.foeTimer <= 0 && P.foes.length < 3 && P.foeSpawns < FOE_MAX) { pxSpawnFoe(); P.foeSpawns++; P.foeTimer = 4; }
+  for (const f of P.foes) {
+    f.x += f.vx * dt;
+    if (f.x < 44 || f.x > W - 44) { f.vx *= -1; f.x = clamp(f.x, 44, W - 44); }
+    f.t += dt;
+    const fy = f.y + Math.sin(f.t * 3) * 8;
+    for (const b of balls) {
+      if (b.decoy) continue;
+      const dx = b.x - clamp(b.x, f.x - f.w / 2, f.x + f.w / 2), dy = b.y - clamp(b.y, fy - f.h / 2, fy + f.h / 2);
+      if (dx * dx + dy * dy > b.r * b.r) continue;
+      if (Math.abs(dx) >= Math.abs(dy)) b.dx = Math.max(60, Math.abs(b.dx)) * (dx < 0 ? -1 : 1);   // en yakın kenardan seker
+      else b.dy = Math.max(60, Math.abs(b.dy)) * (dy < 0 ? -1 : 1);
+      f.dead = true;
+      if (particles.length < 260) { spawnParticles(f.x - 6, fy - 6, "#05070a", 10, 5, 5); spawnParticles(f.x - 6, fy - 6, "#4cc9f0", 6, 4, 4); }
+      addScore(150); addShake(4); sfx("boom");
+      break;
+    }
+  }
+  const once = P.foes.length;
+  P.foes = P.foes.filter(f => !f.dead);
+  if (P.foes.length < once) P.foeTimer = 5;
+}
+
+// --- EJDER ARENASI: Ki enerjisi, dövüş animasyonu, zemin ---
+// Kırılan her tuğla Ki'yi doldurur; dolunca Kamehameha, en çok tuğla kalan 80 px'lik şeridi yakar.
+const KI_PER_BRICK = 0.0015;
+function pxKi() {
+  const P = pxWall;
+  if (P.ki < 1 || state.mode !== "playing") return;
+  P.ki = 0;
+  const cols = P.cols, hist = new Array(cols).fill(0);
+  for (let i = 0; i < P.grid.length; i++) if (P.grid[i] === PX_BLUE) hist[i % cols]++;
+  const bw = 20;
+  let best = 0, bestN = -1;
+  for (let c = 0; c + bw <= cols; c++) { const n = hist.slice(c, c + bw).reduce((a, b) => a + b, 0); if (n > bestN) { bestN = n; best = c; } }
+  for (let i = 0; i < P.grid.length; i++) {             // şerit soldan sağa tutuşur
+    const c = i % cols;
+    if (P.grid[i] !== PX_BLUE || c < best || c >= best + bw) continue;
+    P.grid[i] = PX_BURN;
+    P.burns.push({ i, t: state.time + 0.05 + (c - best) / bw * 0.5 + grnd(0, 0.25), e: 0 });
+  }
+  P.beam = { x: PX.x + (best + bw / 2) * P.s, t: state.time };
+  callout("🐉 KAMEHAMEHA!", "#4cc9f0");
+  sfx("boom"); addShake(10);
+}
+// Piksel şemalar: SSJ Goku (sarı saç, turuncu gi) ve Frieza (beyaz-mor); 0 gedik · 1 yumruk · 2 yara
+const DUEL_GOKU = [["...Y..Y.Y...", "..YYYYYYYY..", ".YYYYYYYYYY.", "..YSSSSSSY..", "..SSKSSSKS..", "...SSSSSSS..", "....SSSSS...", "..BBOOOOO...", ".SSOOOOOOSS.", ".SS.OOOO.SS.", "....OOOOO...", "...BBBBBBB..", "...OOOOOOO..", "...OOO.OOO..", "...BB...BB..", "...DD...DD.."], ["...Y..Y.Y...", "..YYYYYYYY..", ".YYYYYYYYYY.", "..YSSSSSSY..", "..SSKSSSKS..", "...SSSSSSS..", "....SSSSS...", ".BBOOOOO....", ".SSOOOOSSSSS", "....OOOOO...", "....OOOOO...", "...BBBBBBB..", "...OOOOOOO..", "...OOO.OOO..", "...BB...BB..", "...DD...DD.."], ["..Y.Y.Y.....", ".YYYYYYYY...", "YYYYYYYYYY..", ".YSSSSSSY...", ".SSKSSSKS...", "..SSSSSSS...", "...SSSSS....", "..SOOOOBB...", "..SOOOOOSS..", "...OOOOO....", "...OOOOO....", "..BBBBBBB...", "..OOOOOOO...", "..OOO.OOO...", "..BB...BB...", "..DD...DD..."]], DUEL_FRIEZA = [["....PPPP....", "...PPPPPP...", "..WWWWWWWW..", "..WRWWWKWW..", "..WWWWWWWW..", "...WWWWWWW..", "....WWWWW...", "..PPWWWWWP..", ".PWWWWWWWWW.", ".P.WWWWW.WP.", "...WWWWWW...", "..PWWWWWWP..", "..WWWWWWWW..", "..WWW..WWW..", "..PP....PP..", "..WW....WW.."], ["....PPPP....", "...PPPPPP...", "..WWWWWWWW..", "..WRWWWKWW..", "..WWWWWWWW..", "...WWWWWWW..", "....WWWWW...", "..PPWWWWWP..", "WWWWWWWWWWP.", "WW.WWWWWW.P.", "...WWWWWW...", "..PWWWWWWP..", "..WWWWWWWW..", "..WWW..WWW..", "..PP....PP..", "..WW....WW.."], [".....PPPP...", "....PPPPPP..", "...WWWWWWWW.", "...WRWWWKWW.", "...WWWWWWWW.", "....WWWWWWW.", ".....WWWWW..", "...PPWWWWWP.", "..PWWWWWWWWW", "..P.WWWWW.WP", "....WWWWWW..", "...PWWWWWWP.", "...WWWWWWWW.", "...WWW..WWW.", "...PP....PP.", "...WW....WW."]];
+const DUEL_PAL = { Y: "#ffe22e", S: "#f7c29a", O: "#ff7a1a", B: "#2450d8", W: "#f4f6ff", P: "#a95bd8", K: "#141414", R: "#e63946", D: "#1d2430" };
+const SPRITE_CACHE = {};
+// Şemayı tuvale çizip önbelleğe alır. flash: bembeyaz kopya (vuruş anı)
+function pxSprite(id, rows, sc, flash) {
+  const key = id + (flash ? "f" : "n") + "@" + DPR;
+  if (!SPRITE_CACHE[key]) {
+    const c = document.createElement("canvas"), w = rows[0].length, h = rows.length, g = c.getContext("2d");
+    c.width = Math.ceil(w * sc * DPR); c.height = Math.ceil(h * sc * DPR);
+    g.scale(sc * DPR, sc * DPR);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] !== ".") { g.fillStyle = flash ? "#ffffff" : DUEL_PAL[rows[y][x]]; g.fillRect(x, y, 1.02, 1.02); }
+    SPRITE_CACHE[key] = c;
+  }
+  return SPRITE_CACHE[key];
+}
+// Sol altta sürekli döngüde dövüş: Goku yumruklar (0.8), Frieza yumruklar (2.0); 2.4 sn'de bir yinelenir
+function pxDuel() {
+  const t = state.time % 2.4, sc = 4, gy = H - 46, bob = Math.sin(state.time * 9) * 1.5;
+  const yumrukta = (a, b2) => t >= a && t < b2;
+  const gP = yumrukta(0.6, 0.8) ? 1 : yumrukta(0.8, 1.2) ? 2 : 0, fP = yumrukta(1.8, 2.0) ? 1 : yumrukta(0.8, 1.2) ? 2 : 0;
+  const gX = 36 + (yumrukta(0.6, 0.8) ? 12 : 0) - (yumrukta(2.0, 2.2) ? 8 : 0);
+  const fX = 104 - (yumrukta(1.8, 2.0) ? 12 : 0) + (yumrukta(0.8, 1.0) ? 8 : 0);
+  ctx.globalAlpha = 0.22 + 0.10 * Math.sin(state.time * 24);                 // SSJ aurası
+  circle(gX + 24, gy - 32 + bob, 36, "#ffe22e");
+  ctx.globalAlpha = 1;
+  for (const [rows, pose, x, flash] of [[DUEL_GOKU, gP, gX, yumrukta(2.0, 2.12)], [DUEL_FRIEZA, fP, fX, yumrukta(0.8, 0.92)]]) {
+    const img = pxSprite(rows === DUEL_GOKU ? "g" : "f", rows[pose], sc, flash);
+    ctx.drawImage(img, x, gy - 16 * sc + bob, 12 * sc, 16 * sc);
+  }
+  if (yumrukta(0.8, 0.95) || yumrukta(2.0, 2.15)) {                          // vuruş kıvılcımı
+    const k = t % 1.2, mx = gX + 48 + 10, my = gy - 46 + bob;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    for (let a = 0; a < 6; a++) path([[mx + Math.cos(a) * 4, my + Math.sin(a) * 4], [mx + Math.cos(a) * (12 + k * 20), my + Math.sin(a) * (12 + k * 20)]]);
+    ctx.stroke();
+    circle(mx, my, 6, "#fff7cc");
+  }
+}
+let pxChecker = null;
+function pxEjderBack() {                     // yeşil kareli zemin (yıldızların üstünü örter) ve kırmızı üst çizgi
+  if (!pxChecker) {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = c.height = 40;
+    g.fillStyle = "#0f3a1b"; g.fillRect(0, 0, 40, 40);
+    g.fillStyle = "#155026"; g.fillRect(0, 0, 20, 20); g.fillRect(20, 20, 20, 20);
+    pxChecker = ctx.createPattern(c, "repeat");
+  }
+  ctx.fillStyle = pxChecker;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e63946";
+  ctx.fillRect(10, PX.y - 7, W - 20, 3);
+}
+function pxGround() {                        // koyu, dalgalı zemin
+  ctx.fillStyle = "#07090d";
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) ctx.lineTo(x, H - 46 + Math.sin(x / 26 + state.time * 0.8) * 2.5);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+}
+function pxKiBar() {                         // gökkuşağı enerji barısı: dolunca nabız atar
+  const x0 = 14, w = W - 28, y = H - 13, h = 7, k = pxWall.ki;
+  fillRR(x0 - 2, y - 2, w + 4, h + 4, 5, "rgba(0,0,0,0.6)");
+  if (k > 0) {
+    ctx.save();
+    rrPath(x0, y, Math.max(3, w * k), h, 4);
+    ctx.clip();
+    ctx.fillStyle = lgrad(x0, 0, x0 + w, 0, ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#c77dff"]);
+    ctx.fillRect(x0, y, w, h);
+    if (k >= 1) { ctx.globalAlpha = 0.25 + 0.25 * Math.sin(state.time * 20); ctx.fillStyle = "#ffffff"; ctx.fillRect(x0, y, w, h); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.lineWidth = 1;
+  rrPath(x0, y, w, h, 4);
+  ctx.stroke();
+}
+function pxBeam() {                          // Kamehameha: Goku'nun ellerinden yanan şeride enerji ışını
+  const b = pxWall.beam, age = state.time - b.t;
+  if (age > 0.6 || state.mode !== "playing") { pxWall.beam = null; return; }
+  const a = 1 - age / 0.6;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.lineCap = "round";
+  for (const [lw, c] of [[26, "rgba(76,201,240,0.3)"], [14, "rgba(120,225,255,0.75)"], [6, "#ffffff"]]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw * (0.6 + 0.4 * a);
+    path([[76, H - 76], [b.x, PX.y + 20]]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function buildPixelWall(on) {
   Object.assign(pxWall, { active: !!on, mode: on || null, burns: [], cubes: [], dirty: [], pend: 0, flushAt: 0, statAcc: 0, entered: false, chained: false,
-                          finale: false, storm: false, maxed: false, won: false, peak: 1 });
-  if (!on) { pxWall.grid = pxWall.owner = null; pxWall.tunnels = []; pxWall.s = PX.s; pxWall.cols = PX.cols; pxWall.rows = PX.rows; return; }
+                          finale: false, storm: false, maxed: false, won: false, peak: 1,
+                          zones: null, juice: !!PX_SKIN[on], foes: [], foeSpawns: 0, foeTimer: 0, ki: 0, beam: null });
+  paddle.h = (PX_SKIN[on] || {}).padH || PADDLE_H;     // Labirent'te ince raket
+  if (!on) { pxWall.grid = pxWall.owner = null; pxWall.tunnels = []; pxWall.s = PX.s; pxWall.cols = PX.cols; pxWall.rows = PX.rows; paddle.h = PADDLE_H; return; }
   const s = PX_SMALL.has(on) ? 4 : PX.s;                // minik hücreli duvarlarda hücre 4 px (yoksa 6 px)
   const cols = Math.round(PX.cols * PX.s / s), rows = Math.round(PX.rows * PX.s / s), n = cols * rows;
   Object.assign(pxWall, { s, cols, rows });
@@ -298,6 +511,42 @@ function buildPixelWall(on) {
     }
     pushShapeCubes(cx, s, rows, rand);
   }
+  // --- 27–29: yeni modlar (yerleşimler "23b" bloğunun başında anlatıldı) ---
+  const dol = (c0, c1, r0, r1, t = PX_BLUE) => { for (let r2 = r0; r2 <= r1; r2++) for (let c = c0; c <= c1; c++) grid[r2 * cols + c] = t; };
+  if (on === "h") {           // H DUVARI (6 px): yeşil tuğla ızgarası içinde gri çelik H; üstte 36 px koridor açık
+    grid.fill(PX_EMPTY);
+    dol(4, 121, 6, 37);
+    dol(42, 45, 6, 37, PX_STEEL); dol(80, 83, 6, 37, PX_STEEL);   // H'nin iki dikey kolu
+    dol(42, 83, 20, 23, PX_STEEL);                              // H'nin orta kolu
+    pxWall.zones = [[46, 79, 6, 19], [46, 79, 24, 37]];         // kolların arasındaki iki cep: zincir bölgesi
+    for (const [kind, dc] of [["fire", -40], ["plus", -20], ["mul", 0], ["wide", 20], ["yildiz", 40]]) pxCube(kind, PX.x + (62.5 + dc) * s, PX.y + (rows + 2) * s);
+    for (let k = 0; k < 3; k++) pxSpawnFoe();
+    pxWall.foeSpawns = 3;
+  }
+  if (on === "ejder") {       // EJDER ARENASI (4 px): üstte sarı bant; altta iç içe iki L'den labirent, odaları sarı
+    grid.fill(PX_EMPTY);
+    dol(16, 172, 6, 15);                                        // üstteki sarı kırılabilir bant
+    dol(30, 33, 22, 50, PX_STEEL); dol(30, 109, 46, 49, PX_STEEL);     // dış L: dikey kol + taban (beyaz duvar)
+    dol(66, 69, 22, 33, PX_STEEL); dol(74, 109, 34, 37, PX_STEEL);    // iç L (ters): odaları ayırır
+    dol(34, 65, 24, 44); dol(74, 109, 39, 44);                 // sol oda ve sağ oda
+    pxWall.zones = [[34, 65, 24, 44], [74, 109, 39, 44]];
+    const cy = PX.y + (rows + 2) * s;
+    [["plus", -18], ["wide", -9], ["eksi", 0], ["num", 9], ["yildiz", 18]].forEach(([kind, dc]) => pxCube(kind, PX.x + (94 + dc) * s, cy, kind === "num" ? { n: 7 } : undefined));
+  }
+  if (on === "labirent") {    // LABİRENT (6 px): gri çerçeve, sol altta labirent/tünel duvarları, içi kırmızı ızgara; altta geniş kapı
+    grid.fill(PX_EMPTY);
+    dol(16, 109, 8, 37);                                        // içerisi: kırmızı tuğla ızgarası
+    dol(14, 111, 6, 7, PX_STEEL); dol(14, 61, 38, 39, PX_STEEL); dol(98, 111, 38, 39, PX_STEEL);   // çerçeve: üst kenar + alt kenar (ortada kapı)
+    dol(14, 15, 6, 39, PX_STEEL); dol(110, 111, 6, 39, PX_STEEL);                                    // çerçeve: yan kenarlar
+    dol(16, 60, 26, 27, PX_STEEL); dol(58, 59, 28, 37, PX_STEEL);    // sol alt cep: tavanı ve sağ duvarı
+    dol(84, 85, 8, 21, PX_STEEL); dol(84, 108, 20, 21, PX_STEEL);    // sağ üst oda: sol duvarı ve tabanı
+    dol(30, 37, 26, 27, PX_EMPTY); dol(96, 101, 20, 21, PX_EMPTY);   // odaların girişleri (tünel ağızları)
+    dol(76, 83, 34, 37, PX_EMPTY);                              // kapının içindeki niş: ×3 küpü burada
+    pxWall.zones = [[16, 109, 8, 37]];                          // çerçevenin içi: giren top zinciri tutuşturur
+    pxCube("mul", PX.x + 80 * s, PX.y + 35.5 * s);              // yeşil ×3: kapının hemen içinde
+    pxCube("num", PX.x + 36 * s, PX.y + 33 * s, { n: 5 });      // pembe sayı: sol alt cepte
+    pxCube("eksi", PX.x + 97 * s, PX.y + 14 * s);               // kahverengi eksi: sağ üst odada
+  }
   let blue = 0;
   for (let i = 0; i < n; i++) if (grid[i] === PX_BLUE) blue++;
   Object.assign(pxWall, { grid, owner, tone, total: blue, left: blue, full: true });
@@ -327,6 +576,10 @@ function pxBall(b, ox, oy, sdt) {
   if (b.tunCd > 0) b.tunCd -= sdt;
   if (b.tun) { pxGuide(b, sdt); if (b.tun) return; }
   const ci = pxCellAt(b.x, b.y);
+  if (ci >= 0 && !b.decoy) {                               // modun "içi" (cep, oda, çerçeve): burada kırılan hücre zinciri tutuşturur
+    const c = ci % pxWall.cols, r2 = (ci / pxWall.cols) | 0;
+    if (pxInZone(c, r2)) b.tunnelUntil = Math.max(b.tunnelUntil || 0, state.time + 1.5);
+  }
   if (ci >= 0 && pxWall.grid[ci] === PX_HOLLOW && !(b.tunCd > 0)) { pxEnter(b, pxWall.owner[ci] - 1); return; }
   pxHits.length = 0;
   if (!pxOverlap(b.x, b.y, b.r, false, pxHits)) return;
@@ -349,6 +602,7 @@ function pxBall(b, ox, oy, sdt) {
       }
     }
     if (steelHit && !broke && state.time - pxWall.clankAt > 0.06) { pxWall.clankAt = state.time; sfx("clank"); }
+    if (broke >= 3 && pxWall.juice) addShake(1.2);          // çok hücreli vuruş: hafif sarsıntı (yıkım hissi)
   }
   if (!bounce || embedded) return;
   if (hx && !hy) { b.x = ox; b.dx = -b.dx; }
@@ -405,17 +659,18 @@ function pxBreak(i) {
   P.left--;
   P.dirty.push(i);
   P.pend += 4 * (isFever() ? 2 : 1);
+  if (P.mode === "ejder") P.ki = Math.min(1, P.ki + KI_PER_BRICK);
   if (++P.statAcc >= 20) { P.statAcc = 0; run.bricks++; track("bricks"); }   // 20 piksel = 1 tuğla (kariyer sayacı şişmesin)
-  if (particles.length < 260 && Math.random() < 0.5) {
+  if (particles.length < 260 && Math.random() < (P.juice ? 1 : 0.5)) {   // yeni modlarda her kırılma parçacık saçar
 spawnParticles(PX.x + (i % pxWall.cols) * pxWall.s, PX.y + ((i / pxWall.cols) | 0) * pxWall.s,
-                   t === PX_BURN ? "#ff8c1a" : PX_COLORS()[P.tone[i]], t === PX_BURN ? 3 : 2, pxWall.s, pxWall.s);   // kalite: kor rengi iz
+                   t === PX_BURN ? "#ff8c1a" : PX_COLORS()[P.tone[i]], t === PX_BURN || P.juice ? 3 : 2, pxWall.s, pxWall.s);   // kalite: kor rengi iz
   }
   if (state.time - P.sfxAt > 0.05) { P.sfxAt = state.time; sfx("brick", 1 + (P.left % 9)); }
   return true;
 }
 // Zincir reaksiyon: kırılan hücrenin komşuları tutuşur, kısa gecikmeyle kırılıp yayılır (çelik durdurur)
 function pxIgnite(i, e) {
-  const { cols } = PX, g = pxWall.grid, c = i % cols;
+  const cols = pxWall.cols, g = pxWall.grid, c = i % cols;   // hücre sütunu (4 px'lik modlarda 189)
   for (const j of [i - cols, i + cols, c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1]) {
     if (j < 0 || j >= g.length || g[j] !== PX_BLUE || (e < 4 && gameRandom() > 0.85)) continue;
     g[j] = PX_BURN;
@@ -444,12 +699,24 @@ function pxCatch(q) {
     }
   } else if (q.kind === "wide") {
     paddle.wideUntil = state.time + WIDE_TIME;
-    addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "↔ " + tr("GENİŞ") + "!", K.color);
+    addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "↔ " + tr("GENİŞ") + "!", cubeColor(q));
     sfx("power");
   } else if (q.kind === "fire") {
     state.fireUntil = state.time + FX_TIME.fire;
-    addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "▲ " + tr("ATEŞ") + "!", K.color);
+    addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "▲ " + tr("ATEŞ") + "!", cubeColor(q));
     sfx("fire");
+  } else if (q.kind === "num") {
+    addScore(100 * (q.n || 5));
+    addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "+" + 100 * (q.n || 5), cubeColor(q));
+    sfx("coin");
+  } else if (q.kind === "eksi") {
+    state.miniUntil = Math.max(state.miniUntil, state.time + FX_TIME.mini);
+    addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "− " + tr("MİNİ") + "!", cubeColor(q));
+    sfx("bad");
+  } else if (q.kind === "yildiz") {
+    if (state.lives < MAX_LIVES) { state.lives++; addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "♥ +1", cubeColor(q)); }
+    else { addScore(1000); addFloater(paddle.x + paddle.w / 2, paddle.y - 18, "+1000", cubeColor(q)); }
+    sfx("heal");
   }
   if (pxWall.mode === "koridor" && typeof cr7Cheer === "function") cr7Cheer(1.6);
   const n = balls.length;
@@ -464,6 +731,8 @@ function pxCatch(q) {
 function pxUpdate(dt) {
   const P = pxWall;
   if (!P.active) return;
+  if (P.mode === "h") pxFoes(dt);
+  if (P.mode === "ejder") pxKi();
   if (P.burns.length) {                               // zincir cephesi ilerler
     const due = [];
     P.burns = P.burns.filter(b => (b.t <= state.time ? (due.push(b), false) : true));
@@ -484,7 +753,7 @@ function pxUpdate(dt) {
       if (hit) {
         Object.assign(q, { st: "fall", x: q.hx, y: q.hy, vy: 40, rot: 0 });
         sfx("power");
-        addFloater(q.hx, q.hy - 14, CUBE_KINDS[q.kind].label, CUBE_KINDS[q.kind].color);
+        addFloater(q.hx, q.hy - 14, cubeLabel(q), cubeColor(q));
       }
     } else if (q.st === "fall") {
       q.vy = Math.min(q.vy + 520 * dt, 320);
@@ -544,21 +813,22 @@ function pxPaintCell(i) {
     if (s >= 6) g.fillRect(x + s - 1.5, y + 0.5, 1, s - 1);
   } else if (t === PX_STEEL) {                        // fırçalanmış çelik: kenarlarda pah
     const same = (dc, dr) => { const cc = c + dc, rr = r + dr; return cc >= 0 && cc < cols && rr >= 0 && rr < rows && pxWall.grid[rr * cols + cc] === PX_STEEL; };
-    g.fillStyle = ["#8d99ae", "#97a3b6", "#8492a6"][pxWall.tone[i] % 3];
+    const sk = pxSteel();                           // gri; Ejder Arenası'nda beyaz
+    g.fillStyle = sk.base[pxWall.tone[i] % 3];
     g.fillRect(x, y, s, s);
-    if (!same(0, -1)) { g.fillStyle = "#dfe7ef"; g.fillRect(x, y, s, 1.5); }
-    if (!same(0, 1)) { g.fillStyle = "#46505f"; g.fillRect(x, y + s - 1.5, s, 1.5); }
-    if (!same(-1, 0)) { g.fillStyle = "#c3ccd8"; g.fillRect(x, y, 1.5, s); }
-    if (!same(1, 0)) { g.fillStyle = "#56606f"; g.fillRect(x + s - 1.5, y, 1.5, s); }
-    if ((c * 7 + r * 3) % 11 === 0) { g.fillStyle = "#5b6577"; g.fillRect(x + 2, y + 2, 2, 2); }   // perçin
+    if (!same(0, -1)) { g.fillStyle = sk.hi; g.fillRect(x, y, s, 1.5); }
+    if (!same(0, 1)) { g.fillStyle = sk.lo; g.fillRect(x, y + s - 1.5, s, 1.5); }
+    if (!same(-1, 0)) { g.fillStyle = sk.left; g.fillRect(x, y, 1.5, s); }
+    if (!same(1, 0)) { g.fillStyle = sk.right; g.fillRect(x + s - 1.5, y, 1.5, s); }
+    if ((c * 7 + r * 3) % 11 === 0) { g.fillStyle = sk.rivet; g.fillRect(x + 2, y + 2, 2, 2); }   // perçin
   } else if (t === PX_HOLLOW) {
     g.fillStyle = "rgba(6,10,22,0.82)";
     g.fillRect(x, y, s, s);
   }
 }
 const star5 = (x, y, R) => path(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }), true);
-function drawCube(x, y, kind, rot, sc) {
-  const col = CUBE_KINDS[kind].color, h = CUBE / 2;
+function drawCube(x, y, q, rot, sc) {
+  const K = CUBE_KINDS[q.kind], col = cubeColor(q), h = CUBE / 2;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -566,23 +836,38 @@ function drawCube(x, y, kind, rot, sc) {
   ctx.globalAlpha = 0.22 + 0.12 * Math.sin(state.time * 6);
   fillRR(-h - 4, -h - 4, CUBE + 8, CUBE + 8, 5, col);   // parıltı halesi
   ctx.globalAlpha = 1;
-  path([[-h, -h], [-h + 3, -h - 3], [h + 3, -h - 3], [h, -h]], true);
-  ctx.fillStyle = shade(col, 0.45);
-  ctx.fill();
-  path([[h, -h], [h + 3, -h - 3], [h + 3, h - 3], [h, h]], true);
-  ctx.fillStyle = shade(col, -0.3);
-  ctx.fill();
-  ctx.fillStyle = col;
-  ctx.fillRect(-h, -h, CUBE, CUBE);
-  ctx.strokeStyle = shade(col, -0.45);
-  ctx.lineWidth = 1;
-  ctx.strokeRect(-h + 0.5, -h + 0.5, CUBE - 1, CUBE - 1);
-  text(CUBE_KINDS[kind].label, 0, 3.5, "bold 9px monospace", "#2b1a00");
+  if (K.shape === "circle") {                            // kapsül: dolgun daire + üst parlama (ok, eksi, sayı)
+    circle(0, 0, h + 1, shade(col, -0.45));
+    circle(0, 0, h - 0.5, col);
+    fillRR(-h + 3, -h + 2, CUBE - 6, 4, 2, "rgba(255,255,255,0.45)");
+    text(cubeLabel(q), 0, 3.5, "bold 9px monospace", dotColorFor(col));
+  } else if (K.shape === "star") {                       // yıldız kapsülü
+    star5(0, 1.5, h + 3);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = shade(col, -0.45);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  } else {
+    path([[-h, -h], [-h + 3, -h - 3], [h + 3, -h - 3], [h, -h]], true);
+    ctx.fillStyle = shade(col, 0.45);
+    ctx.fill();
+    path([[h, -h], [h + 3, -h - 3], [h + 3, h - 3], [h, h]], true);
+    ctx.fillStyle = shade(col, -0.3);
+    ctx.fill();
+    ctx.fillStyle = col;
+    ctx.fillRect(-h, -h, CUBE, CUBE);
+    ctx.strokeStyle = shade(col, -0.45);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-h + 0.5, -h + 0.5, CUBE - 1, CUBE - 1);
+    text(cubeLabel(q), 0, 3.5, "bold 9px monospace", "#2b1a00");
+  }
   ctx.restore();
 }
 function drawPixelWall() {
   const P = pxWall;
   if (!P.active) return;
+  if (P.mode === "ejder") pxEjderBack();          // yeşil kareli zemin ve kırmızı üst çizgi
   const ww = P.cols * P.s, wh = P.rows * P.s;
   if (!P.canvas) P.canvas = document.createElement("canvas");
   if (P.full) {                                       // bölüm başında bir kez tamamı, sonra yalnızca değişen hücreler
@@ -618,11 +903,17 @@ function drawPixelWall() {
     ctx.fillStyle = calmFx() ? hot : (Math.sin(state.time * 40 + b.i) > 0 ? hot : "#ffffff");
     ctx.fillRect(bx, by, P.s - 0.5, P.s - 0.5);
   }
-  for (const q of P.cubes) {
-    if (q.st === "idle") drawCube(q.hx, q.hy + Math.sin(state.time * 4 + q.ph) * 0.8, q.kind, 0, q.pop > 0 ? Math.max(0.01, easeOutBack(1 - q.pop)) : 1);
-  }
   ctx.restore();
-  for (const q of P.cubes) if (q.st === "fall") drawCube(q.x, q.y, q.kind, q.rot, 1);
+  // Bekleyen küpler duvarın altında da olabilir: kesme dikdörtgeninin dışında çizilir (bölüm belirirken saydam)
+  ctx.globalAlpha = reveal;
+  for (const q of P.cubes) if (q.st === "idle") drawCube(q.hx, q.hy + Math.sin(state.time * 4 + q.ph) * 0.8, q, 0, q.pop > 0 ? Math.max(0.01, easeOutBack(1 - q.pop)) : 1);
+  ctx.globalAlpha = 1;
+  for (const q of P.cubes) if (q.st === "fall") drawCube(q.x, q.y, q, q.rot, 1);
+  if (P.mode === "ejder") { pxGround(); pxDuel(); pxKiBar(); if (P.beam) pxBeam(); }   // zemin, dövüş, Ki barı, Kamehameha
+  if (P.mode === "h") for (const f of P.foes) {
+    const img = pxFoeSprite(f.kind * 2 + (Math.floor(f.t * 6) % 2)), fw = img.width / DPR, fh = img.height / DPR;
+    ctx.drawImage(img, f.x - fw / 2, f.y + Math.sin(f.t * 3) * 8 - fh / 2, fw, fh);
+  }
   if (P.storm && balls.length >= STORM_AT) {          // fırtına tonu
     ctx.fillStyle = `rgba(76,201,240,${0.05 + 0.03 * Math.sin(state.time * 5)})`;
     ctx.fillRect(0, 0, W, H);
